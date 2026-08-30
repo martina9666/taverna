@@ -371,6 +371,7 @@ declare
   battle int;
   cards jsonb;
   card jsonb;
+  idx int;
   raw int;
   bonus int := 0;
   crit boolean := false;
@@ -419,7 +420,9 @@ begin
   tile := board ->> to_pos;
 
   cards := deck(tile);
-  card  := cards -> floor(random() * jsonb_array_length(cards))::int;
+  idx   := floor(random() * jsonb_array_length(cards))::int;
+  -- l'indice viaggia con la carta: è il tema, sul client, a darle un nome
+  card  := (cards -> idx) || jsonb_build_object('i', idx);
 
   -- Un mostro non si risolve subito: compare, e il turno si ferma lì.
   -- Sarà roll_attack a decidere come finisce.

@@ -167,6 +167,10 @@ button.big{transition:transform .12s}
 <script type="module">
 import { HEROES, hero, heroBust, monsterArt } from './characters.js';
 import { THEMES, theme, applyTheme } from './themes.js';
+
+let TEMA = theme('taverna');
+const cardName = (tile, card) =>
+  (TEMA.deck?.[tile]?.[card?.i]) || card?.n || '';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 
 const $ = id => document.getElementById(id);
@@ -250,7 +254,8 @@ if(!SUPABASE_URL || !SUPABASE_ANON_KEY){
       return;
     }
 
-    applyTheme(r.state?.theme || 'taverna');
+    TEMA = theme(r.state?.theme || 'taverna');
+    applyTheme(TEMA.id);
     show('v-game');
     const turnP = players.find(p=>p.seat===r.current_seat);
     const mine = r.phase==='playing' && turnP?.id===meId;
@@ -260,7 +265,7 @@ if(!SUPABASE_URL || !SUPABASE_ANON_KEY){
     if(enc){
       $('foe').classList.add('on');
       $('foeArt').innerHTML = monsterArt(enc.n, 240);
-      $('foeName').textContent = enc.n;
+      $('foeName').textContent = cardName('mostro', enc);
       $('foeCd').textContent = enc.f;
     } else $('foe').classList.remove('on');
     $('k').textContent = r.phase==='ended' ? 'ha vinto' : 'tocca a';
@@ -274,7 +279,7 @@ if(!SUPABASE_URL || !SUPABASE_ANON_KEY){
     $('b-roll').style.display = r.phase==='ended' ? 'none' : '';
     $('b-roll').disabled = !mine;
     $('b-roll').classList.toggle('attack', !!enc && mine);
-    $('b-roll').textContent = !mine ? (enc ? `${turnP?.name} affronta ${enc.n}` : 'Aspetta il tuo turno')
+    $('b-roll').textContent = !mine ? (enc ? `${turnP?.name} affronta ${cardName('mostro', enc)}` : 'Aspetta il tuo turno')
                             : enc   ? 'Attacca!'
                             :         'Tira i dadi';
     // durante uno scontro non si arma niente: si mena
@@ -378,7 +383,8 @@ if(!SUPABASE_URL || !SUPABASE_ANON_KEY){
     } else {
       $('die').classList.remove('on');
       r.querySelector('.d').textContent = data.dice;
-      r.querySelector('.t').textContent = data.card ? data.card.n : data.outcome.title;
+      r.querySelector('.t').textContent = data.card
+        ? cardName(data.tile, data.card) : data.outcome.title;
       r.querySelector('.t').style.color = data.tile === 'mostro'
         ? 'var(--blood)' : (data.outcome?.won ? 'var(--jade)' : 'var(--blood)');
       r.classList.remove('pop'); void r.offsetWidth; r.classList.add('pop');
