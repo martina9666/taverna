@@ -692,8 +692,8 @@ BOARD.forEach((type,i)=>{
   const sp = posOf(i), c = TINT[type], L = TILE[type].n;
   const x = sp.x-sp.w/2, y = sp.y-sp.h/2, band = sp.corner ? 22 : 19;
   const g = el('g',{class:'tile'});
-  const hasPicture = ART.has(`${THEME.id}/centro`);
-  const pictureUrl = hasPicture ? artUrl(THEME.id,'centro') : '';
+  const hasPicture = ART.has(`${THEME.id}/${type}`);
+  const pictureUrl = hasPicture ? artUrl(THEME.id,type) : '';
   const alignments=['xMinYMin','xMidYMin','xMaxYMin','xMinYMid','xMidYMid','xMaxYMid','xMinYMax','xMidYMax','xMaxYMax'];
   const align=alignments[i%alignments.length];
 
