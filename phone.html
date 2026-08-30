@@ -92,6 +92,42 @@ button.ghost{background:transparent;border:1px solid var(--rim);color:var(--parc
 .die.land{animation:dland .5s cubic-bezier(.2,1.7,.4,1)}
 @keyframes dland{0%{transform:scale(1.45) rotate(-18deg)}100%{transform:none}}
 
+
+/* Mini-plancia mobile: 24 caselle lungo il bordo, come un classico gioco immobiliare. */
+.theme-head{text-align:center;margin:4px 0 12px}
+.theme-head .name{font-family:'Grenze Gotisch',serif;font-size:28px;font-weight:800;color:var(--amber)}
+.theme-head .tagline{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);margin-top:2px}
+.m-board{width:min(100%,390px);aspect-ratio:1;margin:0 auto 10px;display:grid;
+  grid-template:repeat(7,1fr)/repeat(7,1fr);position:relative;isolation:isolate;
+  background:var(--felt);border:3px solid var(--rim);border-radius:12px;overflow:hidden;
+  box-shadow:0 14px 35px rgba(0,0,0,.42),inset 0 0 0 2px rgba(255,255,255,.04)}
+.m-cell{position:relative;z-index:2;min-width:0;overflow:visible;border:1px solid var(--rim);
+  background:linear-gradient(145deg,var(--cell),var(--wood));display:flex;flex-direction:column;
+  align-items:center;justify-content:center;padding:5px 2px 2px}
+.m-cell::before{content:'';position:absolute;left:0;right:0;top:0;height:5px;background:var(--tile)}
+.m-cell.corner{background:linear-gradient(145deg,var(--edge1),var(--edge2))}
+.m-cell.here{outline:3px solid var(--foam);outline-offset:-3px;z-index:4}
+.m-cell.turn-cell{box-shadow:inset 0 0 14px color-mix(in srgb,var(--tile) 65%,transparent)}
+.m-cell img{width:31px;height:31px;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}
+.m-cell .fallback{font-family:'Grenze Gotisch',serif;font-size:21px;color:var(--tile);font-weight:800}
+.m-cell .mn{width:100%;font-size:7px;font-weight:700;line-height:1.05;text-align:center;
+  color:var(--parch);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.m-center{grid-area:2/2/7/7;z-index:1;position:relative;background-position:center;
+  background-size:cover;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px}
+.m-center::after{content:'';position:absolute;inset:0;background:rgba(0,0,0,.46)}
+.m-center-copy{position:relative;z-index:1;text-shadow:0 3px 10px #000}
+.m-center-copy b{display:block;font-family:'Grenze Gotisch',serif;font-size:clamp(22px,7vw,34px);
+  line-height:1;color:var(--amber)}
+.m-center-copy small{display:block;font-size:9px;letter-spacing:.12em;text-transform:uppercase;
+  line-height:1.25;margin-top:7px;color:var(--foam)}
+.m-token{position:absolute;z-index:8;right:-3px;bottom:-3px;width:17px;height:17px;border-radius:50%;
+  display:grid;place-items:center;color:#fff;font-size:9px;font-weight:800;border:2px solid #fff;
+  box-shadow:0 2px 5px #000}
+.m-token:nth-of-type(2){right:11px}.m-token:nth-of-type(3){right:25px}.m-token:nth-of-type(4){right:39px}
+.m-token.mine{width:21px;height:21px;bottom:-5px;outline:2px solid var(--amber)}
+.m-now{text-align:center;color:var(--dim);font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+  margin-bottom:4px}.m-now b{color:var(--parch)}
+
 .attack{background:var(--blood);color:var(--foam);animation:beat 1.1s ease-in-out infinite}
 .view.on{animation:vin .35s ease-out}
 @keyframes vin{0%{opacity:0;transform:translateY(12px)}100%{opacity:1;transform:none}}
@@ -139,11 +175,16 @@ button.big{transition:transform .12s}
 </div>
 
 <div class="view" id="v-game">
+  <div class="theme-head"><div class="name" id="m-theme">—</div><div class="tagline" id="m-tagline"></div></div>
+  <div class="m-board" id="m-board">
+    <div class="m-center" id="m-center"><div class="m-center-copy"><b>—</b><small></small></div></div>
+  </div>
+  <div class="m-now" id="m-now"></div>
   <div class="status"><div class="k" id="k">tocca a</div><div class="v" id="turn">—</div></div>
   <div class="foe" id="foe">
     <div class="art" id="foeArt"></div>
     <div class="nm" id="foeName"></div>
-    <div class="cd">classe difficoltà <b id="foeCd">0</b></div>
+    <div class="cd"><span id="foeDifficultyLabel">classe difficoltà</span> <b id="foeCd">0</b></div>
   </div>
   <div class="result" id="res">
     <div class="die" id="die"><svg viewBox="0 0 100 100">
@@ -155,11 +196,11 @@ button.big{transition:transform .12s}
     <div class="d"></div><div class="t"></div>
   </div>
   <div class="stats">
-    <div class="stat"><div class="n" id="s-pts">0</div><div class="l">gloria</div></div>
+    <div class="stat"><div class="n" id="s-pts">0</div><div class="l" id="label-points">gloria</div></div>
     <div class="stat"><div class="n"><span id="s-sbr">0</span><span style="font-size:.5em">/10</span></div>
-      <div class="l">sbronza</div>
+      <div class="l" id="label-danger">sbronza</div>
       <div class="bar"><i id="s-bar" style="width:0%"></i></div></div>
-    <div class="stat"><div class="n" id="s-glass">10</div><div class="l">sorsi nel boccale</div></div>
+    <div class="stat"><div class="n" id="s-glass">10</div><div class="l" id="label-reserve">sorsi nel boccale</div></div>
   </div>
   <div class="err" id="e3"></div>
   <button class="big power" id="b-power" style="display:none">
@@ -184,6 +225,8 @@ const probe = (k,u) => new Promise(r=>{ const i=new Image();
 
 async function loadArt(id){
   const a = [probe(`${id}/centro`, artUrl(id,'centro'))];
+  ['taverna','mostro','tesoro','trappola','evento'].forEach(type =>
+    a.push(probe(`${id}/${type}`, artUrl(id,type))));
   for(let i=0;i<7;i++) a.push(probe(`${id}/mostro-${i}`, artUrl(id,'mostro-'+i)));
   HEROES.forEach(h=> a.push(probe(`eroi/${h.id}`, artUrl('eroi', h.id))));
   await Promise.all(a);
@@ -195,11 +238,68 @@ function portrait(id, size){
   return `<span class="pic" style="width:${size}px;height:${size}px;
     border-color:${h.color}"><img src="${artUrl('eroi', id)}" alt="${h.name}"></span>`;
 }
-const beastPic = (nome, idx) => ART.has(`${TEMA.id}/mostro-${idx}`)
-  ? `<img class="beastimg" src="${artUrl(TEMA.id,'mostro-'+idx)}" alt="${nome}">`
-  : monsterArt(nome, 240);
-const cardName = (tile, card) =>
-  (TEMA.deck?.[tile]?.[card?.i]) || card?.n || '';
+const BOARD = ['taverna','mostro','tesoro','trappola','mostro','evento',
+  'taverna','mostro','tesoro','mostro','trappola','evento',
+  'taverna','mostro','tesoro','trappola','mostro','evento',
+  'taverna','mostro','tesoro','mostro','trappola','evento'];
+const MONSTER_DIFFICULTIES = [8,10,12,13,15,17,19];
+const monsterIndex = card => {
+  if(Number.isInteger(card?.i) && card.i >= 0 && card.i <= 6) return card.i;
+  const i = MONSTER_DIFFICULTIES.indexOf(Number(card?.f));
+  return i >= 0 ? i : 0;
+};
+const beastPic = (nome, card) => {
+  const idx = monsterIndex(card);
+  return ART.has(`${TEMA.id}/mostro-${idx}`)
+    ? `<img class="beastimg" src="${artUrl(TEMA.id,'mostro-'+idx)}" alt="${nome}">`
+    : monsterArt(nome, 240);
+};
+const cardName = (tile, card) => {
+  const idx = tile === 'mostro' ? monsterIndex(card) : card?.i;
+  return (TEMA.deck?.[tile]?.[idx]) || card?.n || '';
+};
+
+function boardGrid(i){
+  if(i===0) return [7,7];
+  if(i<6) return [7,7-i];
+  if(i===6) return [7,1];
+  if(i<12) return [7-(i-6),1];
+  if(i===12) return [1,1];
+  if(i<18) return [1,i-11];
+  if(i===18) return [1,7];
+  return [i-17,7];
+}
+function renderMiniBoard(ps, meId, currentSeat){
+  const board = $('m-board'), center = $('m-center');
+  board.querySelectorAll('.m-cell').forEach(n=>n.remove());
+  const active = ps.find(p=>p.seat===currentSeat);
+  const me = ps.find(p=>p.id===meId);
+  BOARD.forEach((type,i)=>{
+    const cell=document.createElement('div'), [row,col]=boardGrid(i);
+    cell.className='m-cell'+(i%6===0?' corner':'')
+      +(me?.pos===i?' here':'')+(active?.pos===i?' turn-cell':'');
+    cell.style.gridArea=`${row}/${col}`;
+    cell.style.setProperty('--tile',TEMA.tint[type]);
+    const visual = ART.has(`${TEMA.id}/${type}`)
+      ? `<img src="${artUrl(TEMA.id,type)}" alt="">`
+      : `<span class="fallback">${TEMA.tiles[type].slice(0,1)}</span>`;
+    cell.innerHTML = visual + `<span class="mn">${TEMA.tiles[type]}</span>`;
+    ps.filter(p=>p.pos===i).forEach(p=>{
+      const token=document.createElement('span'), h=hero(p.hero);
+      token.className='m-token'+(p.id===meId?' mine':'');
+      token.style.background=h.color; token.title=p.name;
+      token.textContent=(p.name||'?').slice(0,1).toUpperCase();
+      cell.append(token);
+    });
+    board.append(cell);
+  });
+  center.style.backgroundImage=`linear-gradient(rgba(0,0,0,.08),rgba(0,0,0,.08)),url('${artUrl(TEMA.id,'centro')}')`;
+  center.querySelector('b').textContent=TEMA.name;
+  center.querySelector('small').textContent=TEMA.tagline;
+  $('m-theme').textContent=TEMA.name;
+  $('m-tagline').textContent=TEMA.tagline;
+  $('m-now').innerHTML=me ? `La tua casella: <b>${TEMA.tiles[BOARD[me.pos]]}</b> · posizione ${me.pos+1}/24` : '';
+}
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 
 const $ = id => document.getElementById(id);
@@ -276,8 +376,11 @@ if(!SUPABASE_URL || !SUPABASE_ANON_KEY){
       $('b-start').textContent = players.length<2 ? 'Serve almeno un altro giocatore' : 'Inizia la partita';
       $('b-reset2').style.display = mySeat===0 ? '' : 'none';
       const attivo = r.state?.theme || 'taverna';
+      TEMA = theme(attivo);
       applyTheme(attivo);
-      $('tl').style.display = mySeat===0 ? '' : 'none';
+      await loadArt(attivo);
+      $('tl').textContent = mySeat===0 ? 'Ambientazione — scegli il mondo' : 'Ambientazione: ' + TEMA.name;
+      $('tl').style.display = '';
       $('themes').style.display = mySeat===0 ? '' : 'none';
       if(mySeat===0) drawThemes(attivo);
       return;
@@ -290,15 +393,21 @@ if(!SUPABASE_URL || !SUPABASE_ANON_KEY){
     const turnP = players.find(p=>p.seat===r.current_seat);
     const mine = r.phase==='playing' && turnP?.id===meId;
     const enc = r.awaiting === 'attack' ? (r.state?.encounter?.card || null) : null;
+    renderMiniBoard(players, meId, r.current_seat);
+    $('label-points').textContent = TEMA.ui.points;
+    $('label-danger').textContent = TEMA.ui.danger;
+    $('label-reserve').textContent = TEMA.ui.reserve;
+    $('foeDifficultyLabel').textContent = TEMA.ui.difficulty;
+    document.title = TEMA.name + ' · plancia mobile';
 
     // il mostro compare anche qui, non solo sulla TV
     if(enc){
       $('foe').classList.add('on');
-      $('foeArt').innerHTML = beastPic(cardName('mostro', enc), enc.i ?? 0);
+      $('foeArt').innerHTML = beastPic(cardName('mostro', enc), enc);
       $('foeName').textContent = cardName('mostro', enc);
       $('foeCd').textContent = enc.f;
     } else $('foe').classList.remove('on');
-    $('k').textContent = r.phase==='ended' ? 'ha vinto' : 'tocca a';
+    $('k').textContent = r.phase==='ended' ? 'ha vinto' : TEMA.ui.turn;
     $('turn').textContent = r.phase==='ended'
       ? (players.find(p=>p.id===r.winner_id)?.name||'—')
       : (mine ? 'A te' : turnP?.name||'—');
@@ -309,9 +418,9 @@ if(!SUPABASE_URL || !SUPABASE_ANON_KEY){
     $('b-roll').style.display = r.phase==='ended' ? 'none' : '';
     $('b-roll').disabled = !mine;
     $('b-roll').classList.toggle('attack', !!enc && mine);
-    $('b-roll').textContent = !mine ? (enc ? `${turnP?.name} affronta ${cardName('mostro', enc)}` : 'Aspetta il tuo turno')
-                            : enc   ? 'Attacca!'
-                            :         'Tira i dadi';
+    $('b-roll').textContent = !mine
+      ? (enc ? `${turnP?.name} affronta ${cardName('mostro', enc)}` : `Aspetta: ${TEMA.ui.turn} ${turnP?.name||'—'}`)
+      : enc ? TEMA.ui.attack : TEMA.ui.roll;
     // durante uno scontro non si arma niente: si mena
     $('b-power').style.display = (r.phase==='playing' && !enc) ? '' : 'none';
     if(me){
@@ -322,6 +431,7 @@ if(!SUPABASE_URL || !SUPABASE_ANON_KEY){
       $('s-glass').style.color = me.glass <= 2 ? 'var(--blood)' : '';
       // il boccale vuoto si rabbocca; la sbronza però non torna indietro
       $('b-refill').style.display = (r.phase==='playing' && me.glass <= 3) ? '' : 'none';
+      $('b-refill').textContent = TEMA.ui.refill;
       $('s-bar').style.width = (me.sbronza * 10) + '%';
       $('s-bar').style.background = me.sbronza >= 9 ? 'var(--blood)'
                                   : me.sbronza >= 7 ? '#D8722B' : 'var(--amber)';
@@ -343,7 +453,7 @@ if(!SUPABASE_URL || !SUPABASE_ANON_KEY){
       $('b-drink').style.display = thirsty ? '' : 'none';
       $('b-drink').classList.toggle('on', thirsty);
       $('b-drink').textContent = me.pending_sips>1
-        ? `Ho bevuto ${me.pending_sips} sorsi` : 'Ho bevuto un sorso';
+        ? `${TEMA.ui.acknowledge} · ${me.pending_sips}` : TEMA.ui.acknowledge;
     }
   }
 
