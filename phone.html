@@ -57,6 +57,12 @@ button.ghost{background:transparent;border:1px solid var(--rim);color:var(--parc
 .result.pop .d{animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{0%{transform:scale(.4) rotate(-14deg);opacity:0}100%{transform:none;opacity:1}}
 .result .t{font-size:17px;margin-top:10px}
+.power{background:transparent;border:2px solid var(--amber);color:var(--amber);
+  margin-top:auto;display:block;text-align:center;line-height:1.25}
+.power small{display:block;font-size:12px;font-weight:400;opacity:.75;margin-top:3px}
+.power:disabled{border-color:var(--rim);color:var(--dim)}
+.power.armed{background:var(--amber);color:#241710}
+.power.armed small{opacity:.85}
 .drink{background:var(--blood);color:var(--foam)}
 .drink.on{animation:beat 1.3s ease-in-out infinite}
 @keyframes beat{50%{transform:scale(.975)}}
@@ -89,10 +95,13 @@ button.ghost{background:transparent;border:1px solid var(--rim);color:var(--parc
   <div class="result" id="res"><div class="d"></div><div class="t"></div></div>
   <div class="stats">
     <div class="stat"><div class="n" id="s-pts">0</div><div class="l">gloria</div></div>
-    <div class="stat"><div class="n" id="s-life">100<span style="font-size:.5em">%</span></div><div class="l">boccale</div>
-      <div class="bar"><i id="s-bar" style="width:100%"></i></div></div>
+    <div class="stat"><div class="n"><span id="s-sbr">0</span><span style="font-size:.5em">/10</span></div>
+      <div class="l">sbronza</div>
+      <div class="bar"><i id="s-bar" style="width:0%"></i></div></div>
   </div>
   <div class="err" id="e3"></div>
+  <button class="big power" id="b-power" style="display:none">
+    <span class="pt"></span><small class="pd"></small></button>
   <button class="big drink" id="b-drink" style="display:none">Ho bevuto</button>
   <button class="big" id="b-roll">Tira i dadi</button>
   <button class="big ghost" id="b-reset" style="display:none;margin-top:10px">Nuova partita</button>
@@ -113,7 +122,7 @@ HEROES.forEach(h=>{
   b.setAttribute('aria-pressed', h.id===myHero);
   b.style.borderColor = h.id===myHero ? h.color : '';
   b.innerHTML = heroBust(h.id,52) + `<div class="hn" style="color:${h.color}">${h.name}</div>
-    <div class="ht">${h.trait}</div>`;
+    <div class="ht">${h.title}<br><span style="opacity:.75">${h.role}</span></div>`;
   b.onclick = ()=>{ myHero = h.id;
     [...hbox.children].forEach((c,i)=>{
       const on = HEROES[i].id===myHero;
@@ -171,9 +180,27 @@ if(!SUPABASE_URL || !SUPABASE_ANON_KEY){
     $('b-roll').disabled = !mine;
     $('b-roll').textContent = mine ? 'Tira i dadi' : 'Aspetta il tuo turno';
     if(me){
+      const h = hero(me.hero);
       $('s-pts').textContent = me.points;
-      $('s-life').innerHTML = me.life + '<span style="font-size:.5em">%</span>';
-      $('s-bar').style.width = me.life + '%';
+      $('s-sbr').textContent = me.sbronza;
+      $('s-bar').style.width = (me.sbronza * 10) + '%';
+      $('s-bar').style.background = me.sbronza >= 9 ? 'var(--blood)'
+                                  : me.sbronza >= 7 ? '#D8722B' : 'var(--amber)';
+
+      // l'abilità: si decide prima di tirare, ed è la scelta del turno
+      const once = ['brindisi','morgana'].includes(h.id);
+      const spent = once && me.once_used && !me.armed;
+      const canArm = mine && !me.armed && !spent;
+      $('b-power').style.display = (r.phase==='playing') ? '' : 'none';
+      $('b-power').disabled = !canArm;
+      $('b-power').classList.toggle('armed', me.armed);
+      $('b-power').querySelector('.pt').textContent =
+        me.armed ? h.ability + ' pronta' : h.ability;
+      $('b-power').querySelector('.pd').textContent =
+        me.armed ? 'si applica a questo tiro'
+        : spent   ? 'già usata: era una sola a partita'
+        : !mine   ? h.desc
+        :           h.desc + ' — ' + h.cost;
       const thirsty = me.pending_sips > 0;
       $('b-drink').style.display = thirsty ? '' : 'none';
       $('b-drink').classList.toggle('on', thirsty);
@@ -224,6 +251,13 @@ if(!SUPABASE_URL || !SUPABASE_ANON_KEY){
 
   $('b-drink').onclick = async ()=>{
     await sb.rpc('ack_drink',{p_code:code});
+    refresh();
+  };
+
+  $('b-power').onclick = async ()=>{
+    $('e3').textContent=''; $('b-power').disabled = true;
+    const { error } = await sb.rpc('arm_ability',{p_code:code});
+    if(error) fail('e3', error);
     refresh();
   };
 

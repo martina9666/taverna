@@ -143,6 +143,9 @@ header{display:flex;align-items:center;justify-content:space-between;gap:2rem;fl
 .seat .pts{font-size:clamp(22px,2.4vw,40px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 .seat .pts small{font-size:.32em;font-weight:500;letter-spacing:.22em;color:var(--dim);
   text-transform:uppercase;display:block;margin-top:.3em}
+.seat .sbr{font-size:clamp(10px,.82vw,13px);letter-spacing:.14em;text-transform:uppercase;
+  color:var(--dim);margin-top:.4em}
+.seat .sbr b{color:var(--amber);font-size:1.25em;letter-spacing:0}
 .seat .sip{font-size:clamp(10px,.85vw,13px);color:var(--amber);letter-spacing:.14em;
   text-transform:uppercase;margin-top:.35em;opacity:0;transition:opacity .3s}
 .seat.thirsty .sip{opacity:1;animation:pulse 1.4s ease-in-out infinite}
@@ -269,6 +272,7 @@ function glyphSvg(type){
 // ── bicchiere ──────────────────────────────────────────────────────
 let uid = 0;
 function makeGlass(color){
+  const BEER = '#F2A93B';
   const id = 'g'+(uid++), W=64, H=104, top=10, bot=H-4;
   const s = el('svg',{class:'glass', viewBox:`0 0 ${W} ${H}`});
   const body = `M10 ${top} L54 ${top} L50 ${bot-6} Q50 ${bot} 44 ${bot} L20 ${bot} Q14 ${bot} 14 ${bot-6} Z`;
@@ -276,11 +280,17 @@ function makeGlass(color){
   s.append(defs);
   s.append(el('path',{d:body,fill:'#1D1310'}));
 
+  // tacche della sbronza, da 0 a 10
+  for(let k=1;k<KO;k++){
+    const y = bot - (bot-top-6) * k/KO;
+    s.append(el('line',{x1:16,y1:y,x2:22,y2:y,stroke:'#C9B68C','stroke-width':1,opacity:.3}));
+  }
   const clip = el('g',{'clip-path':`url(#${id})`});
   const slosh = el('g',{class:'slosh'});
   const liquid = el('g',{class:'liquid'});
-  liquid.append(el('rect',{x:0,y:top+6,width:W,height:H,fill:color,opacity:.92}));
-  liquid.append(el('path',{class:'wave',d:`M-40 ${top+8} q10 -6 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 v20 h-140 z`,fill:color}));
+  const fill = el('rect',{x:0,y:top+6,width:W,height:H,fill:BEER,opacity:.92});
+  const wave = el('path',{class:'wave',d:`M-40 ${top+8} q10 -6 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 v20 h-140 z`,fill:BEER});
+  liquid.append(fill); liquid.append(wave);
   liquid.append(el('path',{class:'wave2',d:`M-40 ${top+11} q10 -5 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 v20 h-140 z`,fill:'#FFF3D6',opacity:.5}));
   for(let i=0;i<4;i++) liquid.append(el('circle',{class:'bub',cx:20+i*8,cy:H-12,r:1.8+i%2,
     fill:'#FFF3D6',opacity:.5,style:`animation-delay:${i*.7}s`}));
@@ -288,9 +298,15 @@ function makeGlass(color){
   s.append(el('path',{d:body,fill:'none',stroke:'#C9B68C','stroke-width':2,opacity:.75}));
   s.append(el('path',{d:`M18 ${top+4} L21 ${bot-12}`,stroke:'#FFF3D6','stroke-width':2,
     opacity:.28,'stroke-linecap':'round'}));
-  return {svg:s, liquid, slosh, H};
+  return {svg:s, liquid, slosh, fill, wave, H};
 }
-function setLevel(g,life){ g.liquid.style.transform = `translateY(${(100-life)/100*g.H}px)`; }
+const KO = 10;
+const beerTint = sb => sb >= 9 ? '#C4392B' : sb >= 7 ? '#D8722B' : '#F2A93B';
+function setLevel(g, sbronza){
+  g.liquid.style.transform = `translateY(${(1 - sbronza/KO) * g.H}px)`;
+  g.fill.setAttribute('fill', beerTint(sbronza));
+  g.wave.setAttribute('fill', beerTint(sbronza));
+}
 
 // ── stato ──────────────────────────────────────────────────────────
 let players = [], pawns = new Map(), seatEls = new Map(), current = 0, busy = false;
@@ -307,14 +323,17 @@ function renderSeats(){
     meta.innerHTML = `<div class="nm"></div><div class="cls"></div>
       <div class="pts"><span class="v">0</span><small>gloria su ${TARGET}</small></div>
       <div class="gbar"><i></i></div>
+      <div class="sbr">sbronza <b>0</b>/${KO}</div>
       <div class="sip">un sorso in sospeso</div>`;
     meta.querySelector('.nm').textContent = p.name;
     meta.querySelector('.nm').style.color = c;
-    meta.querySelector('.cls').textContent = h.name;
+    meta.querySelector('.cls').textContent = h.title + ' · ' + h.role;
     d.append(port, g.svg, meta); box.append(d);
     seatEls.set(p.id,{root:d, glass:g, pts:meta.querySelector('.v'),
-                      gbar:meta.querySelector('.gbar i'), meta});
-    setLevel(g,p.life);
+                      gbar:meta.querySelector('.gbar i'),
+                      sbr:meta.querySelector('.sbr b'), meta});
+    setLevel(g, p.sbronza);
+    meta.querySelector('.sbr b').textContent = p.sbronza;
     meta.querySelector('.v').textContent = p.points;
     meta.querySelector('.gbar i').style.width = Math.min(100, p.points/TARGET*100) + '%';
   });
@@ -411,9 +430,20 @@ async function runTurn(t){
   who.classList.add('on');
   card.classList.remove('on'); num.classList.remove('on');
 
-  // 2. il dado
+  // 2. l'abilità dichiarata, se c'è stata
+  if(t.ability){
+    card.innerHTML = `<div class="cap" style="color:${c}">${hero(p.hero).ability}</div>`
+      + `<div class="sub">${t.ability}</div>`;
+    card.classList.add('on');
+    await sleep(1100);
+    card.classList.remove('on');
+    await sleep(200);
+  }
+
+  // 3. il dado
   rollTo(t.dice);
   await sleep(1250);
+  if(t.reroll){ num.innerHTML = 'dado ritirato'; num.classList.add('on'); await sleep(450); }
 
   // 3. la pedina cammina, un salto per casella
   const steps = ((t.to - t.from) + BOARD.length) % BOARD.length || BOARD.length;
@@ -459,23 +489,25 @@ async function runTurn(t){
 
   // 7. i contatori si muovono, con il numeretto che vola via
   const s = seatEls.get(p.id);
-  p.life = t.life_after; p.points = t.points_after;
+  p.sbronza = t.sbronza_after; p.points = t.points_after;
   if(s){
-    setLevel(s.glass, p.life);
-    if(t.d_life < 0){ s.glass.slosh.classList.remove('on');
+    setLevel(s.glass, p.sbronza);
+    s.sbr.textContent = p.sbronza;
+    if(t.d_sbr > 0){ s.glass.slosh.classList.remove('on');
       void s.glass.slosh.getBoundingClientRect(); s.glass.slosh.classList.add('on'); }
     s.pts.textContent = p.points;
     s.gbar.style.width = Math.min(100, p.points / TARGET * 100) + '%';
     s.root.classList.toggle('thirsty', t.sips>0);
-    const gain = t.d_points + (t.lap ? 0 : 0);
-    if(gain) flash(s, (gain>0?'+':'') + gain + ' gloria', gain>0 ? 'var(--brass)' : 'var(--blood)');
-    else if(t.d_life) flash(s, (t.d_life>0?'+':'') + t.d_life + '%',
-                            t.d_life>0 ? 'var(--jade)' : 'var(--blood)');
+    if(t.d_points) flash(s, (t.d_points>0?'+':'') + t.d_points + ' gloria',
+                          t.d_points>0 ? 'var(--brass)' : 'var(--blood)');
+    else if(t.d_sbr) flash(s, (t.d_sbr>0?'+':'') + t.d_sbr + ' sbronza',
+                            t.d_sbr>0 ? 'var(--blood)' : 'var(--jade)');
     if(t.fainted){ s.root.classList.remove('faint');
       void s.root.getBoundingClientRect(); s.root.classList.add('faint'); }
   }
   if(t.fainted){ p.pos = 0; renderPawns();
-    banner(p.name + ' è svenuto', 'Torna all\'ingresso, tre punti in meno.', 'var(--blood)'); }
+    banner(p.name + ' è al tappeto', 'Sbronza 10. Torna all\'ingresso, tre punti in meno.',
+           'var(--blood)'); }
 
   await sleep(1600);
   card.classList.remove('on'); num.classList.remove('on'); who.classList.remove('on');
@@ -666,25 +698,25 @@ if(SUPABASE_URL && SUPABASE_ANON_KEY){
   // ── dimostrazione locale ────────────────────────────────────────
   showCode('DEMO');
   players = [
-    {id:'1',name:'Gilda',  hero:'barbaro',  seat:0, life:100, pos:0, points:0},
-    {id:'2',name:'Orso',   hero:'nano',     seat:1, life:100, pos:0, points:0},
-    {id:'3',name:'Vipera', hero:'ladro',    seat:2, life:100, pos:0, points:0},
-    {id:'4',name:'Mirtilla',hero:'maga',    seat:3, life:100, pos:0, points:0},
+    {id:'1',name:'Borik',   hero:'borik',   seat:0, sbronza:0, pos:0, points:0},
+    {id:'2',name:'Merlò',   hero:'merlo',   seat:1, sbronza:0, pos:0, points:0},
+    {id:'3',name:'Nix',     hero:'nix',     seat:2, sbronza:0, pos:0, points:0},
+    {id:'4',name:'Morgana', hero:'morgana', seat:3, sbronza:0, pos:0, points:0},
   ];
   renderSeats(); markTurn();
   document.getElementById('hint').querySelector('h2').textContent = 'Partita di prova';
   document.getElementById('hint').querySelector('p').textContent = 'Nessun database collegato: il tavolo gioca da solo.';
 
   const OUT = {
-    mostro:[[true,'Mostro abbattuto','Due punti gloria. Il boccale resta pieno.',0,2,0],
-            [false,'Le prendi di santa ragione','Un sorso. Adesso.',-20,0,1]],
-    tesoro:[[true,'Bottino','Tre punti gloria.',0,3,0]],
-    trappola:[[false,'Trappola','Un sorso, e sta zitto.',-20,0,1]],
-    taverna:[[true,'Giro di rabbocco',"L'oste ti riempie il boccale.",40,0,0]],
-    evento:[[true,'Il bardo canta di te','Due punti gloria.',0,2,0],
-            [false,'Brindisi obbligatorio','Due sorsi. Le regole sono regole.',-40,0,2],
-            [false,'Ti hanno derubato','Due punti gloria in meno.',0,-2,0],
-            [true,'Sconosciuto generoso','Un punto e un dito di birra.',20,1,0]]
+    mostro:[[true,'Mostro abbattuto','Due punti gloria, e resti in piedi.',0,2],
+            [false,'Le prendi di santa ragione','Un sorso. Adesso.',1,0]],
+    tesoro:[[true,'Bottino','Tre punti gloria.',0,3]],
+    trappola:[[false,'Trappola','Un sorso, e sta zitto.',1,0]],
+    taverna:[[true,'Acqua e pane',"L'oste ti rimette in sesto: due sbronze in meno.",-2,0]],
+    evento:[[true,'Il bardo canta di te','Due punti gloria.',0,2],
+            [false,'Brindisi obbligatorio','Due sorsi. Le regole sono regole.',2,0],
+            [false,'Ti hanno derubato','Due punti gloria in meno.',0,-2],
+            [true,'Sconosciuto generoso',"Un punto, e un bicchiere d'acqua.",-1,1]]
   };
   const pick = a => a[Math.floor(Math.random()*a.length)];
 
@@ -695,16 +727,20 @@ if(SUPABASE_URL && SUPABASE_ANON_KEY){
       const dice = 1 + Math.floor(Math.random()*6);
       const from = p.pos, to = (from+dice)%BOARD.length, lap = from+dice >= BOARD.length;
       const tile = BOARD[to];
-      const [won,title,text,dl,dp,sips] = pick(OUT[tile]);
-      let life = Math.max(0, Math.min(100, p.life + dl));
+      const [won,title,text,ds,dp] = pick(OUT[tile]);
+      let sbronza = Math.max(0, Math.min(10, p.sbronza + ds));
       let points = Math.max(0, p.points + dp + (lap?1:0));
       let fainted = false;
-      if(life <= 0){ fainted = true; life = 60; points = Math.max(0,points-3); }
-      const next = (current+1) % players.length;
+      if(sbronza >= 10){ fainted = true; sbronza = 5; points = Math.max(0,points-3); }
+      const battle = tile==='mostro' ? (won ? 4+Math.floor(Math.random()*4)
+                                            : 1+Math.floor(Math.random()*3)) : null;
       await playTurn({player_id:p.id, dice, from, to, tile,
-        outcome:{title,text,won}, sips, d_life:dl, life_after:life, points_after:points,
-        fainted, next_seat:next, winner: points>=20 ? p.id : null});
-      if(points>=20) break;
+        outcome:{title,text,won,battle}, ability:null, reroll:false,
+        sips:Math.max(0,ds), d_sbr:ds, d_points:dp,
+        sbronza_after:sbronza, points_after:points,
+        fainted, next_seat:(current+1)%players.length,
+        winner: points>=TARGET ? p.id : null});
+      if(points>=TARGET) break;
       await sleep(700);
     }
   })();
