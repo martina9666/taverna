@@ -391,8 +391,14 @@ function portrait(heroId, size){
 }
 
 // la creatura che compare al centro
-function beastPic(nome, idx, size){
-  const k = `${THEME.id}/mostro-${idx}`;
+const MONSTER_DIFFICULTIES = [8,10,12,13,15,17,19];
+function monsterIndex(card){
+  if(Number.isInteger(card?.i) && card.i >= 0 && card.i <= 6) return card.i;
+  const byDifficulty = MONSTER_DIFFICULTIES.indexOf(Number(card?.f));
+  return byDifficulty >= 0 ? byDifficulty : 0;
+}
+function beastPic(nome, card, size){
+  const idx = monsterIndex(card), k = `${THEME.id}/mostro-${idx}`;
   return ART.has(k)
     ? `<img class="beastimg" src="${artUrl(THEME.id, 'mostro-'+idx)}" alt="${nome}">`
     : monsterArt(nome, size);
@@ -401,7 +407,8 @@ function beastPic(nome, idx, size){
 // il nome della carta lo decide il tema; effetti e forza restano al server
 function cardName(tile, card){
   const d = THEME.deck?.[tile];
-  return (d && card?.i != null && d[card.i]) || card?.n || '';
+  const idx = tile === 'mostro' ? monsterIndex(card) : card?.i;
+  return (d && idx != null && d[idx]) || card?.n || '';
 }
 
 // il tema è solo dati: cambia palette, simboli e nomi; il gioco resta lo stesso
@@ -411,6 +418,8 @@ async function useTheme(id){
   applyTheme(id, TINT, TILE);
   document.querySelector('.brand').innerHTML =
     THEME.name + '<small>' + THEME.tagline + '</small>';
+  document.querySelector('.turn .lbl').textContent = THEME.ui.turn;
+  document.title = THEME.name + ' · gioco da tavolo';
   await loadArt(id);
   drawBoard();
   renderSeats();
@@ -840,11 +849,11 @@ function renderSeats(){
     const g = makeGlass(c);
     const meta = document.createElement('div'); meta.className='meta';
     meta.innerHTML = `<div class="nm"></div><div class="cls"></div>
-      <div class="pts"><span class="v">0</span><small>gloria su ${TARGET}</small></div>
+      <div class="pts"><span class="v">0</span><small>${THEME.ui.points} su ${TARGET}</small></div>
       <div class="gbar"><i></i></div>
-      <div class="sbr">sbronza <b>0</b>/${KO}</div>
+      <div class="sbr">${THEME.ui.danger} <b>0</b>/${KO}</div>
       <div class="pips"></div>
-      <div class="sip">un sorso in sospeso</div>`;
+      <div class="sip">${THEME.ui.acknowledge.toLowerCase()}</div>`;
     meta.querySelector('.nm').textContent = p.name;
     meta.querySelector('.nm').style.color = c;
     meta.querySelector('.cls').textContent = h.title + ' · ' + h.role;
@@ -997,8 +1006,8 @@ async function runTurn(t){
   stage.classList.remove('reveal');
   card.classList.remove('on'); num.classList.remove('on'); who.classList.remove('on');
   current = t.next_seat; markTurn();
-  if(t.winner) banner(p.name + ' regge il tavolo',
-    p.points + ' punti gloria. Ultimo giro, offre lui.', c);
+  if(t.winner) banner(p.name + ' conquista il tabellone',
+    p.points + ' ' + THEME.ui.points + '. Ultimo giro!', c);
 }
 
 // la carta pescata, girata al centro con il tavolo spento
@@ -1044,14 +1053,14 @@ async function runEncounter(t){
 
   // la bestia sale dal buio e fa tremare il pavimento
   stage.classList.add('reveal');
-  beast.innerHTML = beastPic(t.card.n, t.card.i ?? 0, 420);
+  beast.innerHTML = beastPic(t.card.n, t.card, 420);
   const nomeMostro = cardName('mostro', t.card);
   beast.classList.remove('on'); void beast.getBoundingClientRect(); beast.classList.add('on');
   stage.classList.add('quake');
   setTimeout(()=>stage.classList.remove('quake'), 600);
   await sleep(700);
 
-  num.innerHTML = `<b style="color:var(--blood)">${nomeMostro}</b> · classe difficoltà <b>${t.card.f}</b>`;
+  num.innerHTML = `<b style="color:var(--blood)">${nomeMostro}</b> · ${THEME.ui.difficulty} <b>${t.card.f}</b>`;
   num.classList.add('on');
   p.points = t.points_after;
   const s = seatEls.get(p.id);
@@ -1108,8 +1117,8 @@ async function runCombat(t){
   card.classList.remove('on'); num.classList.remove('on'); who.classList.remove('on');
   beast.classList.remove('on','hurt');
   current = t.next_seat; markTurn();
-  if(t.winner) banner(p.name + ' regge il tavolo',
-    p.points + ' punti gloria. Ultimo giro, offre lui.', c);
+  if(t.winner) banner(p.name + ' conquista il tabellone',
+    p.points + ' ' + THEME.ui.points + '. Ultimo giro!', c);
 }
 
 // il cammino della pedina, un salto per casella
@@ -1142,15 +1151,15 @@ function applyResult(p, t, c){
     s.pts.textContent = p.points;
     s.gbar.style.width = Math.min(100, p.points/TARGET*100) + '%';
     s.root.classList.toggle('thirsty', t.sips>0);
-    if(t.d_points) flash(s, (t.d_points>0?'+':'') + t.d_points + ' gloria',
+    if(t.d_points) flash(s, (t.d_points>0?'+':'') + t.d_points + ' ' + THEME.ui.points,
                           t.d_points>0 ? 'var(--brass)' : 'var(--blood)');
-    else if(t.d_sbr) flash(s, (t.d_sbr>0?'+':'') + t.d_sbr + ' sbronza',
+    else if(t.d_sbr) flash(s, (t.d_sbr>0?'+':'') + t.d_sbr + ' ' + THEME.ui.danger,
                             t.d_sbr>0 ? 'var(--blood)' : 'var(--jade)');
     if(t.fainted){ s.root.classList.remove('faint');
       void s.root.getBoundingClientRect(); s.root.classList.add('faint'); }
   }
   if(t.fainted){ p.pos = 0; renderPawns();
-    banner(p.name + ' è al tappeto', 'Sbronza 10. Torna all\'ingresso, tre punti in meno.',
+    banner(p.name + ' è al tappeto', THEME.ui.danger + ' al massimo. Torna all\'ingresso, tre ' + THEME.ui.points + ' in meno.',
            'var(--blood)'); }
 }
 
@@ -1170,7 +1179,7 @@ function arenaIdle(){
   who.innerHTML = portrait(p.hero,38)
     + `<b style="color:${hero(p.hero).color}">${p.name}</b>`;
   who.classList.add('on');
-  card.innerHTML = '<div class="sub">tira il dado dal telefono</div>';
+  card.innerHTML = '<div class="sub">' + THEME.ui.prompt + '</div>';
   card.classList.add('on');
 }
 
@@ -1276,7 +1285,7 @@ if(SUPABASE_URL && SUPABASE_ANON_KEY){
       document.getElementById('aCard').classList.remove('on');
       document.getElementById('aNum').classList.remove('on');
       const hint = document.getElementById('hint');
-      hint.innerHTML = '<h2>Tavolo azzerato</h2><p>Boccali pieni, gloria a zero. Si ricomincia.</p>';
+      hint.innerHTML = '<h2>Tabellone azzerato</h2><p>' + THEME.ui.reserve + ' al massimo, ' + THEME.ui.points + ' a zero. Si ricomincia.</p>';
       hint.style.display = '';
       current = 0; snapshot(); }
   }
@@ -1354,7 +1363,8 @@ if(SUPABASE_URL && SUPABASE_ANON_KEY){
   const DECK = {
     mostro:[{n:"Cane dell'Oste",f:8,p:1,s:1},{n:'Ratto della Cantina',f:10,p:1,s:1},
             {n:'Ubriacone Splatucco',f:12,p:2,s:1},{n:'Mimic del Boccale',f:13,p:2,s:2},
-            {n:'Orco del Bancone',f:15,p:3,s:2},{n:'Cavaliere Senza Fegato',f:17,p:4,s:3}],
+            {n:'Orco del Bancone',f:15,p:3,s:2},{n:'Cavaliere Senza Fegato',f:17,p:4,s:3},
+            {n:'Luppolax, Drago della Birra',f:19,p:5,s:4}],
     tesoro:[{n:'Elisir del Coraggio',p:3,s:0,t:'Tre punti gloria.'},
             {n:'Borsa di Monete',p:2,s:0,t:'Due punti gloria.'},
             {n:'Pozione Annacquata',p:0,s:-1,t:'Ti schiarisce le idee.'},
@@ -1377,7 +1387,7 @@ if(SUPABASE_URL && SUPABASE_ANON_KEY){
             {n:"Zuppa dell'Oste",p:0,s:-3,t:'Tre sbronze in meno.'},
             {n:'Riposo sulla Panca',p:1,s:-1,t:'Un punto e una sbronza in meno.'}]
   };
-  const pick = a => a[Math.floor(Math.random()*a.length)];
+  const pick = a => { const i=Math.floor(Math.random()*a.length); return {...a[i],i}; };
   const d6 = () => 1 + Math.floor(Math.random()*6);
 
   (async function loop(){
