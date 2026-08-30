@@ -99,11 +99,13 @@ button.ghost{background:transparent;border:1px solid var(--rim);color:var(--parc
     <div class="stat"><div class="n"><span id="s-sbr">0</span><span style="font-size:.5em">/10</span></div>
       <div class="l">sbronza</div>
       <div class="bar"><i id="s-bar" style="width:0%"></i></div></div>
+    <div class="stat"><div class="n" id="s-glass">10</div><div class="l">sorsi nel boccale</div></div>
   </div>
   <div class="err" id="e3"></div>
   <button class="big power" id="b-power" style="display:none">
     <span class="pt"></span><small class="pd"></small></button>
   <button class="big drink" id="b-drink" style="display:none">Ho bevuto</button>
+  <button class="big ghost" id="b-refill" style="display:none;margin-top:10px">Rabbocca il boccale</button>
   <button class="big" id="b-roll">Tira i dadi</button>
   <button class="big ghost" id="b-reset" style="display:none;margin-top:10px">Nuova partita</button>
 </div>
@@ -186,6 +188,10 @@ if(!SUPABASE_URL || !SUPABASE_ANON_KEY){
       const h = hero(me.hero);
       $('s-pts').textContent = me.points;
       $('s-sbr').textContent = me.sbronza;
+      $('s-glass').textContent = me.glass;
+      $('s-glass').style.color = me.glass <= 2 ? 'var(--blood)' : '';
+      // il boccale vuoto si rabbocca; la sbronza però non torna indietro
+      $('b-refill').style.display = (r.phase==='playing' && me.glass <= 3) ? '' : 'none';
       $('s-bar').style.width = (me.sbronza * 10) + '%';
       $('s-bar').style.background = me.sbronza >= 9 ? 'var(--blood)'
                                   : me.sbronza >= 7 ? '#D8722B' : 'var(--amber)';
@@ -260,6 +266,13 @@ if(!SUPABASE_URL || !SUPABASE_ANON_KEY){
   $('b-reset2').onclick = async ()=>{
     const { error } = await sb.rpc('reset_room',{p_code:code});
     if(error) fail('e2', error); else refresh();
+  };
+
+  $('b-refill').onclick = async ()=>{
+    $('b-refill').disabled = true;
+    const { error } = await sb.rpc('refill_glass',{p_code:code});
+    $('b-refill').disabled = false;
+    if(error) fail('e3', error); else refresh();
   };
 
   $('b-power').onclick = async ()=>{

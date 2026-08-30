@@ -25,6 +25,7 @@ create table if not exists public.players (
   hero       text not null default 'borik',
   seat       int  not null,
   sbronza    int  not null default 0,          -- 0 = lucido, 10 = KO
+  glass      int  not null default 10,         -- sorsi rimasti nel bicchiere vero
   pos        int  not null default 0,
   points     int  not null default 0,
   faints     int  not null default 0,
@@ -48,6 +49,7 @@ create table if not exists public.events (
 -- migrazione dalla versione a boccale (life 0-100) alla Sbronza (0-10)
 alter table public.players add column if not exists hero text not null default 'borik';
 alter table public.players add column if not exists sbronza int not null default 0;
+alter table public.players add column if not exists glass int not null default 10;
 alter table public.players add column if not exists armed boolean not null default false;
 alter table public.players add column if not exists once_used boolean not null default false;
 alter table public.players drop column if exists color;
@@ -408,7 +410,8 @@ begin
     if found then
       update public.players
          set sbronza = least(10, sbronza + d_sbr),
-             pending_sips = pending_sips + d_sbr
+             pending_sips = pending_sips + d_sbr,
+             glass = greatest(0, glass - d_sbr)
        where id = victim.id;
       ability_note := 'Malocchio su ' || victim.name;
       d_sbr := 0;
@@ -420,6 +423,7 @@ begin
          sbronza = greatest(0, least(10, sbronza + d_sbr)),
          points  = greatest(0, points + d_points),
          pending_sips = pending_sips + greatest(0, d_sbr),
+         glass   = greatest(0, glass - greatest(0, d_sbr)),
          armed   = false
    where id = me.id
    returning * into me;
@@ -454,7 +458,7 @@ begin
     'tile', tile, 'outcome', outcome,
     'ability', case when used_ability then ability_note else null end,
     'sips', greatest(0, d_sbr), 'd_sbr', d_sbr, 'd_points', d_points,
-    'sbronza_after', me.sbronza, 'points_after', me.points,
+    'sbronza_after', me.sbronza, 'glass_after', me.glass, 'points_after', me.points,
     'fainted', fainted, 'next_seat', next_seat, 'winner', winner
   );
 
@@ -511,7 +515,7 @@ begin
   end if;
 
   update public.players
-     set sbronza = 0, pos = 0, points = 0, faints = 0, pending_sips = 0,
+     set sbronza = 0, glass = 10, pos = 0, points = 0, faints = 0, pending_sips = 0,
          armed = false, once_used = false
    where room_id = r.id;
 
@@ -529,6 +533,30 @@ begin
 end;
 $$;
 
+-- =====================================================================
+--  RABBOCCA — il bicchiere torna pieno. La sbronza no.
+-- =====================================================================
+
+create or replace function public.refill_glass(p_code text)
+returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r public.rooms; me public.players;
+begin
+  select * into r from public.rooms where code = upper(p_code);
+  if not found then raise exception 'Partita inesistente'; end if;
+
+  update public.players set glass = 10
+   where room_id = r.id and user_id = auth.uid()
+   returning * into me;
+  if not found then raise exception 'Non sei a questo tavolo'; end if;
+
+  insert into public.events (room_id, type, payload)
+  values (r.id, 'refill', jsonb_build_object('name', me.name, 'hero', me.hero));
+
+  return jsonb_build_object('ok', true);
+end;
+$$;
+
 -- ---------- permessi ----------
 
 grant execute on function public.create_room()                       to anon, authenticated;
@@ -538,3 +566,4 @@ grant execute on function public.roll_dice(text)                     to anon, au
 grant execute on function public.ack_drink(text)                     to anon, authenticated;
 grant execute on function public.reset_room(text)                    to anon, authenticated;
 grant execute on function public.arm_ability(text)                   to anon, authenticated;
+grant execute on function public.refill_glass(text)                  to anon, authenticated;
