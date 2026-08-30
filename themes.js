@@ -40,7 +40,7 @@ export const THEMES = [
         edge1:'#1B2440', edge2:'#2A3760' } },
 
 { id:'collegio',
-  name:'Collegio d\u2019Inchiostro',
+  name:'Hogwarts',
   tagline:'Studia, incanta, non farti scoprire',
   icons:'arcano',
   deck:{ mostro:["Gatto del Custode","Troll del Sotterraneo","Ragno della Serra","Specchio Bugiardo","Guardiano di Pietra","Professore Furioso","Basilisco d’Inchiostro"], tesoro:["Bacchetta di Scorta","Sacchetto di Zecchini","Cioccorana","Mantello Rammendato","Coppa del Torneo","Panino della Cucina"], trappola:["Sciroppo Bollicino","Idromele Speziato","Ponce del Preside","Calderone Traboccante","Multa del Bidello","Incantesimo Confusorio"], evento:["Punti alla Casa","Duello nel Corridoio","Elfo Generoso","Gufo Ladro","Festa nei Dormitori","Scommessa sul Torneo"], taverna:["Tè e Biscotti","Zuppa del Refettorio","Sonnellino in Biblioteca"] },
@@ -70,7 +70,7 @@ export const THEMES = [
 // ── generi classici, con nomi e colori originali ────────────────────
 
 { id:'bestiole',
-  name:'Domatori di Bestiole',
+  name:'Pokémon',
   tagline:'Cattura, allena, non farti mordere',
   icons:'natura',
   deck:{ mostro:["Roditopo","Alacorta","Sassoduro","Fiammacoda","Zannalunga","Guardiano di Palestra","Leggendaria del Lago"], tesoro:["Sfera Extra","Monetine","Bacca Lenitiva","Pietra Lucente","Medaglia","Panino Riso"], trappola:["Bibita Frizzante","Latte Curativo","Sciroppo Amaro","Puntura Velenosa","Tassa del Centro","Polvere Confondente"], evento:["Applauso del Pubblico","Scontro Improvviso","Allenatore Gentile","Borsa Rubata","Festa al Villaggio","Torneo Vinto"], taverna:["Acqua Fresca","Pasto Completo","Riposo al Centro"] },
@@ -84,7 +84,7 @@ export const THEMES = [
         edge1:'#1B2E36', edge2:'#28454F' } },
 
 { id:'ribellione',
-  name:'Ribellione Stellare',
+  name:'Star Wars',
   tagline:'Un impero cade un pezzo per volta',
   icons:'spazio',
   deck:{ mostro:["Drone Ricognitore","Sentinella","Mercenario","Cacciatore di Taglie","Ufficiale Imperiale","Comandante Corazzato","Incrociatore Ammiraglia"], tesoro:["Cella Energetica","Crediti","Razione Idrica","Blaster Usato","Cristallo Raro","Kit Medico"], trappola:["Distillato di Cargo","Grappa di Stiva","Doppio Giro al Bar","Perdita d’Ossigeno","Dazio Doganale","Interferenza"], evento:["Trasmissione Amica","Abbordaggio","Pilota Generoso","Furto nel Molo","Festa dei Ribelli","Contratto Vinto"], taverna:["Acqua Riciclata","Razione Calda","Sonno in Branda"] },
@@ -112,7 +112,7 @@ export const THEMES = [
         edge1:'#1D3320', edge2:'#2C4A2C' } },
 
 { id:'cacciatore',
-  name:'Sentiero del Cacciatore',
+  name:'The Witcher',
   tagline:'Il minore dei mali si sceglie ogni notte',
   icons:'fantasy',
   deck:{ mostro:["Ghoul","Lupo Mannaro","Strige","Annegatore","Grifone","Lesir","Drago Antico"], tesoro:["Fiala d’Argento","Corone","Decotto Amaro","Spada d’Argento","Trofeo","Pane Nero"], trappola:["Acquavite Forte","Vino di Contrabbando","Bevuta col Villico","Ferita Infetta","Tassa della Gilda","Maledizione Minore"], evento:["Ballata del Bardo","Rissa alla Locanda","Mercante Generoso","Borsa Tagliata","Festa del Raccolto","Contratto Ben Pagato"], taverna:["Acqua di Pozzo","Zuppa della Locanda","Notte al Sicuro"] },
@@ -126,7 +126,7 @@ export const THEMES = [
         edge1:'#242118', edge2:'#332E24' } },
 
 { id:'ali',
-  name:'Ali di Cristallo',
+  name:'Winx',
   tagline:'La magia è amicizia, e qualche scazzottata',
   icons:'arcano',
   deck:{ mostro:["Folletto Dispettoso","Ombra Sussurrante","Vespa di Rovi","Specchio Oscuro","Strega Minore","Regina delle Ombre","Drago di Cenere"], tesoro:["Polvere di Stelle","Gemme","Nettare Chiaro","Ala di Ricambio","Corona di Cristallo","Dolcetto di Miele"], trappola:["Nettare Frizzante","Sciroppo Incantato","Brindisi alla Regina","Rovo Velenoso","Pegno Magico","Incanto Confusorio"], evento:["Applauso delle Fate","Scontro fra Amiche","Sorella Generosa","Furto d’Incanto","Ballo di Corte","Prova Superata"], taverna:["Rugiada Fresca","Banchetto delle Fate","Riposo nel Bocciolo"] },
@@ -140,7 +140,7 @@ export const THEMES = [
         edge1:'#2C1840', edge2:'#432461' } },
 
 { id:'neon',
-  name:'Circuito Neon',
+  name:'Fortnite',
   tagline:'Corri, hackera, non firmare niente',
   icons:'spazio',
   deck:{ mostro:["Drone di Guardia","Cane Cibernetico","Buttafuori","Torretta","Agente Corporativo","Mercenario Aumentato","Intelligenza Ribelle"], tesoro:["Scudo Piccolo","Crediti","Barretta Energetica","Modulo Usato","Chiave Maestra","Ricarica Completa"], trappola:["Bibita Fluo","Distillato Sintetico","Giro al Chiosco","Sovraccarico","Multa di Rete","Interferenza Neurale"], evento:["Sponsor Generoso","Inseguimento","Fixer Onesto","Portafoglio Clonato","Rave nel Settore","Gara Vinta"], taverna:["Acqua Depurata","Pasto Caldo","Reset nel Capsulotel"] },
@@ -152,6 +152,12 @@ export const THEMES = [
         dim:'#7A7AA8', accent:'#3FE0B0', brass:'#F5E04F', blood:'#FF3D6E',
         jade:'#3FE0B0', felt:'#0C0C1C', cell:'#090914', ink:'#030308',
         edge1:'#161632', edge2:'#22224A' } },
+
+{ id:'medievale', name:'Regno Medievale', tagline:'Conquista feudi, castelli e gloria', icons:'fantasy',
+  deck:{ mostro:["Lupo della Foresta","Brigante","Cinghiale Corazzato","Cavaliere Nero","Troll del Ponte","Drago delle Torri","Re Ombra"], tesoro:["Chiave del Castello","Fiorini","Erbe Curative","Spada Forgiata","Corona Reale","Provviste"], trappola:["Ponte Crollato","Pozzo Avvelenato","Assedio","Imboscata","Pedaggio del Feudo","Nebbia Nera"], evento:["Fiera del Villaggio","Duello d’Onore","Mercante Errante","Furto al Mercato","Banchetto Reale","Torneo Vinto"], taverna:["Acqua di Fonte","Stufato Caldo","Riposo alla Locanda"] },
+  tiles:{taverna:'Castello',mostro:'Assedio',tesoro:'Feudo',trappola:'Segreta',evento:'Torneo'},
+  tint:{taverna:'#587B45',mostro:'#A83232',tesoro:'#C89B3C',trappola:'#624B78',evento:'#3F7187'},
+  css:{night:'#0B0C09',wood:'#211B12',rim:'#493A26',parch:'#E7D7B0',dim:'#97866A',accent:'#D0A64B',brass:'#C89B3C',blood:'#A83232',jade:'#587B45',felt:'#182018',cell:'#151711',ink:'#080906',edge1:'#2D261B',edge2:'#463923'} },
 
 ];
 
