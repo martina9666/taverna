@@ -109,6 +109,22 @@ header{display:flex;align-items:center;justify-content:space-between;gap:2rem;fl
   text-shadow:0 2px 10px rgba(0,0,0,.9)}
 .a-slot{position:relative;height:clamp(104px,10vw,150px);perspective:900px;
   display:grid;place-items:center}
+.beast{position:absolute;opacity:0;pointer-events:none;
+  width:clamp(240px,26vw,420px);transform:translateY(60px) scale(.7)}
+.beast svg{width:100%;height:auto;filter:drop-shadow(0 20px 40px rgba(0,0,0,.85))}
+.beast.on{animation:rise .9s cubic-bezier(.2,1.3,.35,1) forwards}
+@keyframes rise{0%{opacity:0;transform:translateY(70px) scale(.6)}
+  60%{opacity:1;transform:translateY(-6px) scale(1.06)}
+  100%{opacity:1;transform:none}}
+.beast.on svg{animation:breathe 2.6s ease-in-out infinite .9s}
+@keyframes breathe{50%{transform:scale(1.035) translateY(-5px)}}
+.beast.hurt{animation:hurt .45s ease-out}
+@keyframes hurt{0%,100%{filter:none}30%{filter:brightness(2.2) saturate(0)}}
+.stage.quake .table3d{animation:quake .55s ease-out}
+@keyframes quake{10%{transform:rotateX(var(--tilt)) translate(-7px,3px)}
+  30%{transform:rotateX(var(--tilt)) translate(6px,-4px)}
+  55%{transform:rotateX(var(--tilt)) translate(-4px,2px)}
+  100%{transform:rotateX(var(--tilt))}}
 .d20{position:absolute;width:clamp(96px,9vw,140px);opacity:0;transform:scale(.5);
   transition:opacity .25s, transform .4s cubic-bezier(.2,1.6,.4,1)}
 .d20.on{opacity:1;transform:none}
@@ -294,7 +310,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:2rem;fl
           <text x="50" y="62" text-anchor="middle" id="d20n">20</text>
         </svg>
       </div>
-      <div class="a-card" id="aCard"></div></div>
+      <div class="a-card" id="aCard"></div>
+      <div class="beast" id="beast"></div></div>
     <div class="a-num" id="aNum"></div>
   </div>
   <div class="legend" id="legend"></div>
@@ -305,7 +322,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:2rem;fl
 <div class="seats" id="seats"></div>
 
 <script type="module">
-import { HEROES, hero, heroArt, heroBust } from './characters.js';
+import { HEROES, hero, heroArt, heroBust, monsterArt } from './characters.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, JOIN_BASE } from './config.js';
 
 // ── tabellone ──────────────────────────────────────────────────────
@@ -641,6 +658,8 @@ function markTurn(){
 
 // ── dado ───────────────────────────────────────────────────────────
 const cube = document.getElementById('cube');
+const d20  = document.getElementById('d20');
+const d20n = document.getElementById('d20n');
 const PIPS = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 ['f1','f2','f3','f4','f5','f6'].forEach((cls,i)=>{
   const f = document.createElement('div'); f.className='face '+cls;
@@ -669,7 +688,11 @@ function banner(title,text,color){
 // ── la sequenza di un turno ────────────────────────────────────────
 async function playTurn(t){
   busy = true;
-  try { await runTurn(t); }
+  try {
+    if(t.kind === 'encounter')   await runEncounter(t);
+    else if(t.kind === 'combat') await runCombat(t);
+    else                         await runTurn(t);
+  }
   catch(e){ console.error('Animazione interrotta:', e); }
   finally { busy = false; }
 }
@@ -679,30 +702,157 @@ async function runTurn(t){
   const p = players.find(x=>x.id===t.player_id); if(!p) return;
   const h = hero(p.hero), c = h.color;
   const who = document.getElementById('aWho'), card = document.getElementById('aCard'),
-        num = document.getElementById('aNum'), stage = document.getElementById('stage'),
-        d20 = document.getElementById('d20'), d20n = document.getElementById('d20n');
+        num = document.getElementById('aNum'), stage = document.getElementById('stage');
 
-  // 1. chi sta giocando, al centro del tavolo
   who.innerHTML = heroBust(p.hero,38) + `<b style="color:${c}">${p.name}</b>`;
   who.classList.add('on');
   card.classList.remove('on'); num.classList.remove('on');
 
-  // 2. l'abilità dichiarata, se c'è stata
   if(t.ability){
-    card.innerHTML = `<div class="cap" style="color:${c}">${hero(p.hero).ability}</div>`
-      + `<div class="sub">${t.ability}</div>`;
-    card.classList.add('on');
-    await sleep(1100);
-    card.classList.remove('on');
+    card.innerHTML = `<div class="cap">${h.ability}</div><div class="sub">${t.ability}</div>`;
+    stage.classList.add('reveal'); card.classList.add('on');
+    await sleep(1000); card.classList.remove('on'); stage.classList.remove('reveal');
     await sleep(200);
   }
 
-  // 3. il dado
   rollTo(t.dice);
   await sleep(1250);
   if(t.reroll){ num.innerHTML = 'dado ritirato'; num.classList.add('on'); await sleep(450); }
+  await walk(p, t, num);
+  cube.classList.remove('on');
 
-  // 3. la pedina cammina, un salto per casella
+  await reveal(t, card, num, stage);
+
+  card.innerHTML = `
+    <div class="band" style="background:${t.outcome.won ? '#1F5F35' : '#8E2018'}">`
+    + `${t.outcome.won ? 'riuscito' : 'fallito'}</div>
+    <div class="cap">${t.outcome.title}</div>
+    <div class="lines">${fx('gloria', t.d_points)}${fx('sbronza', t.d_sbr)}
+      ${t.fainted ? `<span class="fx bad">${ICON.ko}KO</span>` : ''}</div>`;
+  card.classList.remove('on'); void card.getBoundingClientRect(); card.classList.add('on');
+
+  applyResult(p, t, c);
+
+  await sleep(1900);
+  stage.classList.remove('reveal');
+  card.classList.remove('on'); num.classList.remove('on'); who.classList.remove('on');
+  current = t.next_seat; markTurn();
+  if(t.winner) banner(p.name + ' regge il tavolo',
+    p.points + ' punti gloria. Ultimo giro, offre lui.', c);
+}
+
+// la carta pescata, girata al centro con il tavolo spento
+async function reveal(t, card, num, stage){
+  const tint = TINT[t.tile], cd = t.card || {};
+  const forza = t.outcome?.force ?? cd.f;
+  stage.classList.add('reveal');
+  card.innerHTML = `
+    <div class="band" style="background:${tint}">${TILE[t.tile].n}</div>
+    ${forza ? `<div class="forza"><small>CD</small>${forza}</div>` : ''}
+    ${glyphSvg(t.tile)}
+    <div class="cap" style="color:${tint}">${cd.n || t.outcome.title}</div>
+    <div class="lines">${fx('gloria', cd.p)}${fx('sbronza', cd.s)}</div>`;
+  card.classList.remove('on'); void card.getBoundingClientRect(); card.classList.add('on');
+  num.classList.remove('on');
+  await sleep(950);
+}
+
+// ══ IL MOSTRO COMPARE ══ il turno si ferma qui e aspetta l'attacco
+async function runEncounter(t){
+  document.getElementById('hint').style.display='none';
+  const p = players.find(x=>x.id===t.player_id); if(!p) return;
+  const h = hero(p.hero);
+  const who = document.getElementById('aWho'), card = document.getElementById('aCard'),
+        num = document.getElementById('aNum'), stage = document.getElementById('stage'),
+        beast = document.getElementById('beast');
+
+  who.innerHTML = heroBust(p.hero,38) + `<b style="color:${h.color}">${p.name}</b>`;
+  who.classList.add('on');
+  card.classList.remove('on'); num.classList.remove('on'); beast.classList.remove('on');
+
+  if(t.ability){
+    card.innerHTML = `<div class="cap">${h.ability}</div><div class="sub">${t.ability}</div>`;
+    stage.classList.add('reveal'); card.classList.add('on');
+    await sleep(1000); card.classList.remove('on'); stage.classList.remove('reveal');
+    await sleep(200);
+  }
+
+  rollTo(t.dice);
+  await sleep(1250);
+  await walk(p, t, num);
+  cube.classList.remove('on');
+
+  // la bestia sale dal buio e fa tremare il pavimento
+  stage.classList.add('reveal');
+  beast.innerHTML = monsterArt(t.card.n, 420);
+  beast.classList.remove('on'); void beast.getBoundingClientRect(); beast.classList.add('on');
+  stage.classList.add('quake');
+  setTimeout(()=>stage.classList.remove('quake'), 600);
+  await sleep(700);
+
+  num.innerHTML = `<b style="color:#F09595">${t.card.n}</b> · classe difficoltà <b>${t.card.f}</b>`;
+  num.classList.add('on');
+  p.points = t.points_after;
+  const s = seatEls.get(p.id);
+  if(s){ s.pts.textContent = p.points;
+         s.gbar.style.width = Math.min(100, p.points/TARGET*100) + '%'; }
+}
+
+// ══ IL COLPO ══ il d20 decide, poi il turno passa
+async function runCombat(t){
+  const p = players.find(x=>x.id===t.player_id); if(!p) return;
+  const h = hero(p.hero), c = h.color, o = t.outcome;
+  const card = document.getElementById('aCard'), num = document.getElementById('aNum'),
+        stage = document.getElementById('stage'), beast = document.getElementById('beast'),
+        who = document.getElementById('aWho');
+  stage.classList.add('reveal');
+
+  num.innerHTML = `serve <b>${o.force}</b> o più`;
+  num.classList.add('on');
+  d20.classList.add('on','spin');
+  const tick = setInterval(()=>{ d20n.textContent = 1 + Math.floor(Math.random()*20); }, 70);
+  await sleep(1200);
+  clearInterval(tick);
+  d20.classList.remove('spin');
+  d20n.textContent = o.raw;
+  d20.classList.toggle('crit', o.crit);
+  d20.classList.toggle('fumble', o.fumble);
+  d20.classList.add('land');
+  await sleep(750);
+
+  num.innerHTML = `<span class="fx ${o.won?'good':'bad'}" `
+    + `style="color:${o.won?'#7BD3A0':'#F09595'};background:rgba(0,0,0,.5)">`
+    + `${ICON.fight}<b>${o.raw}</b>${o.bonus ? ` + ${o.bonus}` : ''} contro <b>${o.force}</b></span>`;
+  await sleep(700);
+
+  if(o.won){ beast.classList.add('hurt'); stage.classList.add('quake');
+             setTimeout(()=>stage.classList.remove('quake'), 600);
+             await sleep(450); beast.classList.remove('on'); }
+  d20.classList.remove('on','land','crit','fumble');
+  await sleep(250);
+
+  card.innerHTML = `
+    <div class="band" style="background:${o.won ? '#1F5F35' : '#8E2018'}">`
+    + `${o.crit ? 'colpo critico' : o.fumble ? 'fallimento critico'
+        : o.won ? 'mostro abbattuto' : 'sconfitta'}</div>
+    <div class="cap">${o.title}</div>
+    <div class="lines">${fx('gloria', t.d_points)}${fx('sbronza', t.d_sbr)}
+      ${t.fainted ? `<span class="fx bad">${ICON.ko}KO</span>` : ''}</div>`;
+  card.classList.remove('on'); void card.getBoundingClientRect(); card.classList.add('on');
+
+  applyResult(p, t, c);
+
+  await sleep(1900);
+  stage.classList.remove('reveal');
+  card.classList.remove('on'); num.classList.remove('on'); who.classList.remove('on');
+  beast.classList.remove('on','hurt');
+  current = t.next_seat; markTurn();
+  if(t.winner) banner(p.name + ' regge il tavolo',
+    p.points + ' punti gloria. Ultimo giro, offre lui.', c);
+}
+
+// il cammino della pedina, un salto per casella
+async function walk(p, t, num){
   const steps = ((t.to - t.from) + BOARD.length) % BOARD.length || BOARD.length;
   const pawn = pawns.get(p.id);
   for(let k=1;k<=steps;k++){
@@ -713,67 +863,12 @@ async function runTurn(t){
     num.innerHTML = `<b>${k}</b> di ${t.dice}`; num.classList.add('on');
     await sleep(215);
   }
-  cube.classList.remove('on');
   tiles[t.to].classList.remove('hit'); void tiles[t.to].getBoundingClientRect();
   tiles[t.to].classList.add('hit');
+}
 
-  // 4. la carta pescata si gira al centro del tavolo
-  const tint = TINT[t.tile], cd = t.card || {};
-  const forza = t.outcome.force ?? cd.f;
-  card.innerHTML = `
-    <div class="band" style="background:${tint}">${TILE[t.tile].n}</div>
-    ${forza ? `<div class="forza"><small>CD</small>${forza}</div>` : ''}
-    ${glyphSvg(t.tile)}
-    <div class="cap" style="color:${tint}">${t.outcome.title}</div>
-    <div class="lines">${fx('gloria', cd.p)}${fx('sbronza', cd.s)}</div>`;
-  stage.classList.add('reveal');
-  card.classList.remove('on'); void card.getBoundingClientRect(); card.classList.add('on');
-  num.classList.remove('on');
-  await sleep(950);
-
-  // 5. lo scontro: il d20 contro la classe difficoltà
-  if(t.tile === 'mostro' && t.outcome.raw != null){
-    const o = t.outcome;
-    card.classList.remove('on');
-    await sleep(220);
-    num.innerHTML = `serve <b>${o.force}</b> o più`;
-    num.classList.add('on');
-
-    d20.classList.add('on','spin');
-    const tick = setInterval(()=>{ d20n.textContent = 1 + Math.floor(Math.random()*20); }, 70);
-    await sleep(1150);
-    clearInterval(tick);
-    d20.classList.remove('spin');
-    d20n.textContent = o.raw;
-    d20.classList.toggle('crit', o.crit);
-    d20.classList.toggle('fumble', o.fumble);
-    d20.classList.add('land');
-    await sleep(700);
-
-    num.innerHTML = `<span class="fx ${o.won?'good':'bad'}" `
-      + `style="color:${o.won?'#7BD3A0':'#F09595'};background:rgba(0,0,0,.5)">`
-      + `${ICON.fight}<b>${o.raw}</b>${o.bonus ? ` + ${o.bonus}` : ''} contro <b>${o.force}</b></span>`;
-    await sleep(o.crit || o.fumble ? 1100 : 800);
-    d20.classList.remove('on','land','crit','fumble');
-    await sleep(200);
-  }
-
-  // 6. l'esito
-  card.innerHTML = `
-    <div class="band" style="background:${t.outcome.crit ? '#1F5F35'
-      : t.outcome.fumble ? '#8E2018' : t.outcome.won ? '#1F5F35' : '#8E2018'}">`
-    + `${t.outcome.crit ? 'colpo critico' : t.outcome.fumble ? 'fallimento critico'
-        : t.outcome.won ? 'riuscito' : 'fallito'}</div>
-    <div class="cap">${t.outcome.title}</div>
-    <div class="lines">${fx('gloria', t.d_points)}${fx('sbronza', t.d_sbr)}
-      ${t.fainted ? `<span class="fx bad">${ICON.ko}KO</span>` : ''}</div>`;
-  card.classList.remove('on'); void card.getBoundingClientRect(); card.classList.add('on');
-  if(t.sips > 0){
-    num.innerHTML = `<b style="color:var(--amber)">${t.sips}</b> sors${t.sips>1?'i':'o'}`;
-    num.classList.add('on');
-  } else num.classList.remove('on');
-
-  // 7. i contatori si muovono, con il numeretto che vola via
+// contatori, bicchiere e numeretti che volano via
+function applyResult(p, t, c){
   const s = seatEls.get(p.id);
   p.sbronza = t.sbronza_after; p.points = t.points_after;
   p.glass = t.glass_after ?? p.glass;
@@ -784,7 +879,7 @@ async function runTurn(t){
     if(t.d_sbr > 0){ s.glass.slosh.classList.remove('on');
       void s.glass.slosh.getBoundingClientRect(); s.glass.slosh.classList.add('on'); }
     s.pts.textContent = p.points;
-    s.gbar.style.width = Math.min(100, p.points / TARGET * 100) + '%';
+    s.gbar.style.width = Math.min(100, p.points/TARGET*100) + '%';
     s.root.classList.toggle('thirsty', t.sips>0);
     if(t.d_points) flash(s, (t.d_points>0?'+':'') + t.d_points + ' gloria',
                           t.d_points>0 ? 'var(--brass)' : 'var(--blood)');
@@ -796,14 +891,6 @@ async function runTurn(t){
   if(t.fainted){ p.pos = 0; renderPawns();
     banner(p.name + ' è al tappeto', 'Sbronza 10. Torna all\'ingresso, tre punti in meno.',
            'var(--blood)'); }
-
-  await sleep(1900);
-  stage.classList.remove('reveal');
-  card.classList.remove('on'); num.classList.remove('on'); who.classList.remove('on');
-  current = t.next_seat; markTurn();
-
-  if(t.winner) banner(p.name + ' regge il tavolo',
-    p.points + ' punti gloria. Ultimo giro, offre lui.', c);
 }
 
 // numeretto che si stacca dalla scheda del giocatore
@@ -914,6 +1001,8 @@ if(SUPABASE_URL && SUPABASE_ANON_KEY){
 
   function apply(e){
     if(e.type==='turn')         queue.push(e.payload);
+    else if(e.type==='encounter') queue.push({...e.payload, kind:'encounter'});
+    else if(e.type==='combat')    queue.push({...e.payload, kind:'combat'});
     else if(e.type==='joined')  snapshot();
     else if(e.type==='started'){ document.getElementById('hint').style.display='none';
                                  banner('Si comincia','Boccali pieni, dadi in mano.','var(--amber)'); }
@@ -936,7 +1025,7 @@ if(SUPABASE_URL && SUPABASE_ANON_KEY){
       .eq('room_id', room.id).gt('id', lastEventId).order('id').limit(60);
     if(!evs || !evs.length) return;
     lastEventId = evs[evs.length-1].id;
-    const turns = evs.filter(e=>e.type==='turn');
+    const turns = evs.filter(e=>['turn','encounter','combat'].includes(e.type));
     if(turns.length > 2){
       queue.length = 0;                    // troppi da animare: riallineo e riparto
       await snapshot();
@@ -1040,6 +1129,13 @@ if(SUPABASE_URL && SUPABASE_ANON_KEY){
 
       let raw = null, bonus = 0, crit = false, fumble = false;
       if(tile === 'mostro'){
+        // prima il mostro compare, e il tavolo aspetta
+        p.pos = to; p.points = Math.max(0, p.points + (lap?1:0));
+        await playTurn({kind:'encounter', player_id:p.id, dice, from, to, lap,
+          tile, card, ability:null, points_after:p.points,
+          sbronza_after:p.sbronza, glass_after:p.glass});
+        await sleep(1500);
+
         raw = 1 + Math.floor(Math.random()*20);
         bonus = Math.floor(p.points/8);
         battle = raw + bonus;
@@ -1054,11 +1150,12 @@ if(SUPABASE_URL && SUPABASE_ANON_KEY){
       let sbronza = Math.max(0, Math.min(10, p.sbronza + ds));
       let glass = Math.max(0, (p.glass ?? 10) - Math.max(0, ds));
       if(glass === 0) glass = 10;
-      let points = Math.max(0, p.points + dp + (lap?1:0));
+      let points = Math.max(0, p.points + dp + (tile==='mostro' ? 0 : (lap?1:0)));
       let fainted = false;
       if(sbronza >= 10){ fainted = true; sbronza = 5; points = Math.max(0,points-3); }
 
-      await playTurn({player_id:p.id, dice, from, to, tile, card,
+      await playTurn({kind: tile==='mostro' ? 'combat' : null,
+        player_id:p.id, dice, from, to, tile, card,
         outcome:{title, text, won, battle, raw, bonus, crit, fumble, force:card.f},
         ability:null, reroll:false, sips:Math.max(0,ds), d_sbr:ds, d_points:dp,
         sbronza_after:sbronza, glass_after:glass, points_after:points,

@@ -13,6 +13,7 @@ create table if not exists public.rooms (
   current_seat  int  not null default 0,
   turn_no       int  not null default 0,
   winner_id     uuid,
+  awaiting      text not null default 'move',   -- move | attack
   state         jsonb not null default '{}'::jsonb,
   created_at    timestamptz not null default now()
 );
@@ -50,6 +51,7 @@ create table if not exists public.events (
 alter table public.players add column if not exists hero text not null default 'borik';
 alter table public.players add column if not exists sbronza int not null default 0;
 alter table public.players add column if not exists glass int not null default 10;
+alter table public.rooms   add column if not exists awaiting text not null default 'move';
 alter table public.players add column if not exists armed boolean not null default false;
 alter table public.players add column if not exists once_used boolean not null default false;
 alter table public.players drop column if exists color;
@@ -107,6 +109,54 @@ returns jsonb language sql immutable as $$
     'taverna','mostro','tesoro','trappola','mostro','evento',
     'taverna','mostro','tesoro','mostro','trappola','evento'
   );
+$$;
+
+-- =====================================================================
+--  I MAZZI — ogni casella pesca una carta con nome ed effetto proprio
+-- =====================================================================
+
+create or replace function public.deck(kind text)
+returns jsonb language sql immutable as $$
+  select case kind
+
+  when 'mostro' then jsonb_build_array(
+    jsonb_build_object('n','Cane dell''Oste',        'f',8, 'p',1,'s',1),
+    jsonb_build_object('n','Ratto della Cantina',    'f',10,'p',1,'s',1),
+    jsonb_build_object('n','Ubriacone Splatucco',    'f',12,'p',2,'s',1),
+    jsonb_build_object('n','Mimic del Boccale',      'f',13,'p',2,'s',2),
+    jsonb_build_object('n','Orco del Bancone',       'f',15,'p',3,'s',2),
+    jsonb_build_object('n','Cavaliere Senza Fegato', 'f',17,'p',4,'s',3),
+    jsonb_build_object('n','Luppolax, Drago della Birra','f',19,'p',6,'s',4))
+
+  when 'tesoro' then jsonb_build_array(
+    jsonb_build_object('n','Elisir del Coraggio','p',3,'s',0, 't','Tre punti gloria.'),
+    jsonb_build_object('n','Borsa di Monete',    'p',2,'s',0, 't','Due punti gloria.'),
+    jsonb_build_object('n','Pozione Annacquata', 'p',0,'s',-1,'t','Ti schiarisce le idee.'),
+    jsonb_build_object('n','Spada Arrugginita',  'p',1,'s',0, 't','Fa il suo sporco lavoro.'),
+    jsonb_build_object('n','Calice d''Argento',  'p',3,'s',0, 't','Roba da re sbronzi.'),
+    jsonb_build_object('n','Pane e Formaggio',   'p',0,'s',-2,'t','Due sbronze in meno.'))
+
+  when 'trappola' then jsonb_build_array(
+    jsonb_build_object('n','Brindisi Reale',      'p',0, 's',2,'t','Due sorsi. Non si discute.'),
+    jsonb_build_object('n','Boccale Stregato',    'p',-1,'s',1,'t','Un sorso e una figuraccia.'),
+    jsonb_build_object('n','Sbornia Anticipata',  'p',0, 's',2,'t','Due sorsi, già adesso.'),
+    jsonb_build_object('n','Mano Pesante dell''Oste','p',0,'s',1,'t','Ti ha versato il doppio.'),
+    jsonb_build_object('n','Conto Salato',        'p',-2,'s',0,'t','Due punti gloria in fumo.'),
+    jsonb_build_object('n','Nebbia nel Cranio',   'p',0, 's',1,'t','Un sorso, e non ricordi perché.'))
+
+  when 'evento' then jsonb_build_array(
+    jsonb_build_object('n','Il Bardo Canta di Te','p',2, 's',0, 't','Due punti gloria.'),
+    jsonb_build_object('n','Rissa Generale',      'p',1, 's',1, 't','Un punto e un sorso.'),
+    jsonb_build_object('n','Sconosciuto Generoso','p',1, 's',-1,'t','Un punto e un bicchiere d''acqua.'),
+    jsonb_build_object('n','Borseggiato',         'p',-2,'s',0, 't','Due punti gloria in meno.'),
+    jsonb_build_object('n','Giro Offerto',        'p',2, 's',2, 't','Due punti, due sorsi.'),
+    jsonb_build_object('n','Scommessa Vinta',     'p',3, 's',0, 't','Tre punti gloria.'))
+
+  else jsonb_build_array(
+    jsonb_build_object('n','Acqua e Pane',        'p',0,'s',-2,'t','L''oste ti rimette in sesto.'),
+    jsonb_build_object('n','Zuppa dell''Oste',    'p',0,'s',-3,'t','Tre sbronze in meno.'),
+    jsonb_build_object('n','Riposo sulla Panca',  'p',1,'s',-1,'t','Un punto e una sbronza in meno.'))
+  end;
 $$;
 
 create or replace function public.gen_code()
@@ -290,7 +340,13 @@ declare
   d_points int := 0;
   outcome jsonb;
   battle int;
-  ev_roll int;
+  cards jsonb;
+  card jsonb;
+  raw int;
+  bonus int := 0;
+  crit boolean := false;
+  fumble boolean := false;
+  won boolean := false;
   fainted boolean := false;
   next_seat int;
   winner uuid := null;
@@ -333,55 +389,39 @@ begin
 
   tile := board ->> to_pos;
 
+  cards := deck(tile);
+  card  := cards -> floor(random() * jsonb_array_length(cards))::int;
+
+  -- Un mostro non si risolve subito: compare, e il turno si ferma lì.
+  -- Sarà roll_attack a decidere come finisce.
   if tile = 'mostro' then
-    battle := floor(random() * 6)::int + 1 + (me.points / 8)
-              + (case when used_ability and me.hero = 'borik' then 2 else 0 end);
-    if used_ability and me.hero = 'borik' then ability_note := 'Furia: +2'; end if;
-    if battle >= 4 then
-      d_points := d_points + 2;
-      outcome := jsonb_build_object('kind','mostro','won',true,'battle',battle,
-                 'title','Mostro abbattuto','text','Due punti gloria, e resti in piedi.');
-    else
-      d_sbr := d_sbr + 1;
-      outcome := jsonb_build_object('kind','mostro','won',false,'battle',battle,
-                 'title','Le prendi di santa ragione','text','Un sorso. Adesso.');
-    end if;
+    update public.players
+       set pos = to_pos, points = greatest(0, points + d_points), armed = false
+     where id = me.id returning * into me;
 
-  elsif tile = 'tesoro' then
-    d_points := d_points + 3;
-    outcome := jsonb_build_object('kind','tesoro','won',true,
-               'title','Bottino','text','Tre punti gloria.');
+    update public.rooms
+       set awaiting = 'attack',
+           state = jsonb_set(state, '{encounter}',
+                   jsonb_build_object('card', card, 'player', me.id,
+                                      'armed', used_ability))
+     where id = r.id;
 
-  elsif tile = 'trappola' then
-    d_sbr := d_sbr + 1;
-    outcome := jsonb_build_object('kind','trappola','won',false,
-               'title','Trappola','text','Un sorso, e sta zitto.');
+    payload := jsonb_build_object(
+      'player_id', me.id, 'seat', me.seat, 'name', me.name, 'hero', me.hero,
+      'dice', dice, 'reroll', reroll, 'from', from_pos, 'to', to_pos, 'lap', lap,
+      'tile', tile, 'card', card,
+      'ability', case when used_ability then ability_note else null end,
+      'points_after', me.points, 'sbronza_after', me.sbronza, 'glass_after', me.glass);
 
-  elsif tile = 'taverna' then
-    d_sbr := -2;
-    outcome := jsonb_build_object('kind','taverna','won',true,
-               'title','Acqua e pane','text','L''oste ti rimette in sesto: due sbronze in meno.');
-
-  else -- evento
-    ev_roll := floor(random() * 4)::int;
-    if ev_roll = 0 then
-      d_points := d_points + 2;
-      outcome := jsonb_build_object('kind','evento','won',true,
-                 'title','Il bardo canta di te','text','Due punti gloria.');
-    elsif ev_roll = 1 then
-      d_sbr := d_sbr + 2;
-      outcome := jsonb_build_object('kind','evento','won',false,
-                 'title','Brindisi obbligatorio','text','Due sorsi. Le regole sono regole.');
-    elsif ev_roll = 2 then
-      d_points := d_points - 2;
-      outcome := jsonb_build_object('kind','evento','won',false,
-                 'title','Ti hanno derubato','text','Due punti gloria in meno.');
-    else
-      d_sbr := -1; d_points := d_points + 1;
-      outcome := jsonb_build_object('kind','evento','won',true,
-                 'title','Sconosciuto generoso','text','Un punto, e un bicchiere d''acqua.');
-    end if;
+    insert into public.events (room_id, type, payload) values (r.id, 'encounter', payload);
+    return payload;
   end if;
+
+  d_points := d_points + coalesce((card ->> 'p')::int, 0);
+  d_sbr    := d_sbr    + coalesce((card ->> 's')::int, 0);
+  outcome := jsonb_build_object('kind', tile,
+             'won', coalesce((card ->> 's')::int,0) <= 0 and coalesce((card ->> 'p')::int,0) >= 0,
+             'title', card ->> 'n', 'text', card ->> 't');
 
   -- Nix: se atterra addosso a qualcuno, gli sfila due punti
   if used_ability and me.hero = 'nix' then
@@ -455,7 +495,7 @@ begin
   payload := jsonb_build_object(
     'player_id', me.id, 'seat', me.seat, 'name', me.name, 'hero', me.hero,
     'dice', dice, 'reroll', reroll, 'from', from_pos, 'to', to_pos, 'lap', lap,
-    'tile', tile, 'outcome', outcome,
+    'tile', tile, 'outcome', outcome, 'card', card,
     'ability', case when used_ability then ability_note else null end,
     'sips', greatest(0, d_sbr), 'd_sbr', d_sbr, 'd_points', d_points,
     'sbronza_after', me.sbronza, 'glass_after', me.glass, 'points_after', me.points,
@@ -463,6 +503,107 @@ begin
   );
 
   insert into public.events (room_id, type, payload) values (r.id, 'turn', payload);
+
+  if winner is not null then
+    insert into public.events (room_id, type, payload)
+    values (r.id, 'ended', jsonb_build_object('name', me.name, 'hero', me.hero, 'points', me.points));
+  end if;
+
+  return payload;
+end;
+$$;
+
+-- =====================================================================
+--  ATTACCA — il d20 contro il mostro comparso. Chiude il turno.
+-- =====================================================================
+
+create or replace function public.roll_attack(p_code text)
+returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  r public.rooms; me public.players;
+  enc jsonb; card jsonb; target int;
+  raw int; bonus int; battle int;
+  crit boolean; fumble boolean; won boolean;
+  d_points int := 0; d_sbr int := 0;
+  fainted boolean := false; next_seat int; winner uuid := null;
+  outcome jsonb; payload jsonb;
+begin
+  select * into r from public.rooms where code = upper(p_code) for update;
+  if not found then raise exception 'Partita inesistente'; end if;
+  if r.awaiting <> 'attack' then raise exception 'Non c''è nessun mostro davanti a te'; end if;
+
+  select * into me from public.players where room_id = r.id and user_id = auth.uid();
+  if not found then raise exception 'Non sei a questo tavolo'; end if;
+  if me.seat <> r.current_seat then raise exception 'Non è il tuo turno'; end if;
+
+  enc  := r.state -> 'encounter';
+  card := enc -> 'card';
+  target := coalesce((r.state ->> 'target')::int, 20);
+
+  raw   := floor(random()*20)::int + 1;
+  bonus := (me.points / 8) + (case when (enc ->> 'armed')::boolean
+                                    and me.hero = 'borik' then 2 else 0 end);
+  battle := raw + bonus;
+  crit   := (raw = 20);
+  fumble := (raw = 1);
+  won    := crit or (not fumble and battle >= (card ->> 'f')::int);
+
+  if won then
+    d_points := (card ->> 'p')::int + (case when crit then 1 else 0 end);
+  else
+    d_sbr := (card ->> 's')::int + (case when fumble then 1 else 0 end);
+    -- lo Scudo del paladino regge anche qui
+    if (enc ->> 'armed')::boolean and me.hero = 'brindisi' then d_sbr := 0; end if;
+  end if;
+
+  outcome := jsonb_build_object('kind','mostro','won',won,
+             'battle',battle,'raw',raw,'bonus',bonus,'crit',crit,'fumble',fumble,
+             'force',(card ->> 'f')::int,'title', card ->> 'n',
+             'text', case when crit then 'Colpo critico.'
+                          when fumble then 'Fallimento disastroso.'
+                          when won then 'Abbattuto.'
+                          else 'Le prendi.' end);
+
+  update public.players
+     set sbronza = greatest(0, least(10, sbronza + d_sbr)),
+         points  = greatest(0, points + d_points),
+         pending_sips = pending_sips + greatest(0, d_sbr),
+         glass   = greatest(0, glass - greatest(0, d_sbr))
+   where id = me.id returning * into me;
+
+  if me.sbronza >= 10 then
+    fainted := true;
+    update public.players
+       set sbronza = 5, pos = 0, points = greatest(0, points - 3), faints = faints + 1
+     where id = me.id returning * into me;
+  end if;
+
+  if me.points >= target then winner := me.id; end if;
+
+  select seat into next_seat from public.players
+   where room_id = r.id and seat > r.current_seat order by seat limit 1;
+  if next_seat is null then
+    select min(seat) into next_seat from public.players where room_id = r.id;
+  end if;
+
+  update public.rooms
+     set awaiting     = 'move',
+         state        = state - 'encounter',
+         current_seat = case when winner is null then next_seat else current_seat end,
+         turn_no      = turn_no + 1,
+         phase        = case when winner is null then 'playing' else 'ended' end,
+         winner_id    = winner
+   where id = r.id;
+
+  payload := jsonb_build_object(
+    'player_id', me.id, 'seat', me.seat, 'name', me.name, 'hero', me.hero,
+    'tile','mostro', 'card', card, 'outcome', outcome,
+    'sips', greatest(0, d_sbr), 'd_sbr', d_sbr, 'd_points', d_points,
+    'sbronza_after', me.sbronza, 'glass_after', me.glass, 'points_after', me.points,
+    'fainted', fainted, 'next_seat', next_seat, 'winner', winner);
+
+  insert into public.events (room_id, type, payload) values (r.id, 'combat', payload);
 
   if winner is not null then
     insert into public.events (room_id, type, payload)
@@ -523,7 +664,8 @@ begin
   delete from public.events where room_id = r.id;
 
   update public.rooms
-     set phase = 'lobby', current_seat = 0, turn_no = 0, winner_id = null
+     set phase = 'lobby', current_seat = 0, turn_no = 0, winner_id = null,
+         awaiting = 'move', state = state - 'encounter'
    where id = r.id;
 
   insert into public.events (room_id, type, payload)
@@ -567,3 +709,4 @@ grant execute on function public.ack_drink(text)                     to anon, au
 grant execute on function public.reset_room(text)                    to anon, authenticated;
 grant execute on function public.arm_ability(text)                   to anon, authenticated;
 grant execute on function public.refill_glass(text)                  to anon, authenticated;
+grant execute on function public.roll_attack(text)                   to anon, authenticated;

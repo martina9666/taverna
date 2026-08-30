@@ -52,7 +52,38 @@ button.ghost{background:transparent;border:1px solid var(--rim);color:var(--parc
 .stat .l{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);margin-top:6px}
 .bar{height:10px;border-radius:5px;background:#20140E;overflow:hidden;margin-top:10px}
 .bar i{display:block;height:100%;background:var(--amber);transition:width .8s cubic-bezier(.34,1.2,.64,1)}
-.result{text-align:center;margin-top:30px;min-height:120px}
+.foe{display:none;text-align:center;margin-top:14px}
+.foe.on{display:block;animation:foeIn .8s cubic-bezier(.2,1.35,.35,1)}
+@keyframes foeIn{0%{opacity:0;transform:translateY(40px) scale(.7)}100%{opacity:1;transform:none}}
+.foe .art svg{width:min(62vw,240px);height:auto;filter:drop-shadow(0 14px 26px rgba(0,0,0,.7));
+  animation:breathe 2.6s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.04) translateY(-5px)}}
+.foe .nm{font-family:'Grenze Gotisch',serif;font-size:27px;font-weight:800;color:var(--blood);
+  margin-top:4px;line-height:1.1}
+.foe .cd{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);margin-top:5px}
+.foe .cd b{color:var(--parch);font-size:1.7em;letter-spacing:0}
+
+.die{width:112px;margin:0 auto 8px;opacity:0;transform:scale(.5);
+  transition:opacity .2s, transform .35s cubic-bezier(.2,1.6,.4,1)}
+.die.on{opacity:1;transform:none}
+.die svg{width:100%;height:auto;filter:drop-shadow(0 8px 16px rgba(0,0,0,.7))}
+.die .sh{fill:#2A1A10;stroke:#C9B68C;stroke-width:2.5}
+.die .fa{fill:#3E2A18;stroke:#8E7B57;stroke-width:1.2}
+.die .fb{fill:#32210F;stroke:#8E7B57;stroke-width:1.2}
+.die text{font-family:'Grenze Gotisch',serif;font-size:36px;font-weight:800;fill:#F3E4C0}
+.die.spin{animation:dspin .09s linear infinite}
+@keyframes dspin{to{transform:rotate(360deg)}}
+.die.crit .sh{stroke:#7BD3A0} .die.crit text{fill:#7BD3A0}
+.die.fumble .sh{stroke:#F09595} .die.fumble text{fill:#F09595}
+.die.land{animation:dland .5s cubic-bezier(.2,1.7,.4,1)}
+@keyframes dland{0%{transform:scale(1.45) rotate(-18deg)}100%{transform:none}}
+
+.attack{background:var(--blood);color:var(--foam);animation:beat 1.1s ease-in-out infinite}
+.view.on{animation:vin .35s ease-out}
+@keyframes vin{0%{opacity:0;transform:translateY(12px)}100%{opacity:1;transform:none}}
+button.big:active{transform:scale(.97)}
+button.big{transition:transform .12s}
+.result{text-align:center;margin-top:22px;min-height:120px}
 .result .d{font-family:'Grenze Gotisch',serif;font-size:82px;font-weight:800;line-height:1;color:var(--foam)}
 .result.pop .d{animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{0%{transform:scale(.4) rotate(-14deg);opacity:0}100%{transform:none;opacity:1}}
@@ -93,7 +124,20 @@ button.ghost{background:transparent;border:1px solid var(--rim);color:var(--parc
 
 <div class="view" id="v-game">
   <div class="status"><div class="k" id="k">tocca a</div><div class="v" id="turn">—</div></div>
-  <div class="result" id="res"><div class="d"></div><div class="t"></div></div>
+  <div class="foe" id="foe">
+    <div class="art" id="foeArt"></div>
+    <div class="nm" id="foeName"></div>
+    <div class="cd">classe difficoltà <b id="foeCd">0</b></div>
+  </div>
+  <div class="result" id="res">
+    <div class="die" id="die"><svg viewBox="0 0 100 100">
+      <polygon points="50,4 92,28 92,72 50,96 8,72 8,28" class="sh"/>
+      <polygon points="50,4 92,28 50,42" class="fa"/><polygon points="50,4 8,28 50,42" class="fb"/>
+      <polygon points="92,28 92,72 50,42" class="fb"/><polygon points="8,28 8,72 50,42" class="fa"/>
+      <polygon points="50,96 92,72 50,42" class="fa"/><polygon points="50,96 8,72 50,42" class="fb"/>
+      <text x="50" y="63" text-anchor="middle" id="dieN">20</text></svg></div>
+    <div class="d"></div><div class="t"></div>
+  </div>
   <div class="stats">
     <div class="stat"><div class="n" id="s-pts">0</div><div class="l">gloria</div></div>
     <div class="stat"><div class="n"><span id="s-sbr">0</span><span style="font-size:.5em">/10</span></div>
@@ -111,7 +155,7 @@ button.ghost{background:transparent;border:1px solid var(--rim);color:var(--parc
 </div>
 
 <script type="module">
-import { HEROES, hero, heroBust } from './characters.js';
+import { HEROES, hero, heroBust, monsterArt } from './characters.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 
 const $ = id => document.getElementById(id);
@@ -173,6 +217,15 @@ if(!SUPABASE_URL || !SUPABASE_ANON_KEY){
     show('v-game');
     const turnP = players.find(p=>p.seat===r.current_seat);
     const mine = r.phase==='playing' && turnP?.id===meId;
+    const enc = r.awaiting === 'attack' ? (r.state?.encounter?.card || null) : null;
+
+    // il mostro compare anche qui, non solo sulla TV
+    if(enc){
+      $('foe').classList.add('on');
+      $('foeArt').innerHTML = monsterArt(enc.n, 240);
+      $('foeName').textContent = enc.n;
+      $('foeCd').textContent = enc.f;
+    } else $('foe').classList.remove('on');
     $('k').textContent = r.phase==='ended' ? 'ha vinto' : 'tocca a';
     $('turn').textContent = r.phase==='ended'
       ? (players.find(p=>p.id===r.winner_id)?.name||'—')
@@ -183,7 +236,12 @@ if(!SUPABASE_URL || !SUPABASE_ANON_KEY){
     $('b-reset').textContent = r.phase==='ended' ? 'Nuova partita' : 'Azzera il tavolo';
     $('b-roll').style.display = r.phase==='ended' ? 'none' : '';
     $('b-roll').disabled = !mine;
-    $('b-roll').textContent = mine ? 'Tira i dadi' : 'Aspetta il tuo turno';
+    $('b-roll').classList.toggle('attack', !!enc && mine);
+    $('b-roll').textContent = !mine ? (enc ? `${turnP?.name} affronta ${enc.n}` : 'Aspetta il tuo turno')
+                            : enc   ? 'Attacca!'
+                            :         'Tira i dadi';
+    // durante uno scontro non si arma niente: si mena
+    $('b-power').style.display = (r.phase==='playing' && !enc) ? '' : 'none';
     if(me){
       const h = hero(me.hero);
       $('s-pts').textContent = me.points;
@@ -200,7 +258,6 @@ if(!SUPABASE_URL || !SUPABASE_ANON_KEY){
       const once = ['brindisi','morgana'].includes(h.id);
       const spent = once && me.once_used && !me.armed;
       const canArm = mine && !me.armed && !spent;
-      $('b-power').style.display = (r.phase==='playing') ? '' : 'none';
       $('b-power').disabled = !canArm;
       $('b-power').classList.toggle('armed', me.armed);
       $('b-power').querySelector('.pt').textContent =
@@ -246,15 +303,50 @@ if(!SUPABASE_URL || !SUPABASE_ANON_KEY){
     if(error) fail('e2', error); else refresh();
   };
 
+  const buzz = ms => { try { navigator.vibrate?.(ms); } catch(_){} };
+  const wait = ms => new Promise(r=>setTimeout(r,ms));
+
+  // il d20 gira in mano prima di mostrare il risultato
+  async function spinDie(valore, crit, fumble){
+    const die = $('die'), n = $('dieN');
+    die.classList.remove('crit','fumble','land');
+    die.classList.add('on','spin');
+    buzz(30);
+    const tick = setInterval(()=>{ n.textContent = 1 + Math.floor(Math.random()*20); }, 65);
+    await wait(1000);
+    clearInterval(tick);
+    die.classList.remove('spin');
+    n.textContent = valore;
+    die.classList.toggle('crit', crit);
+    die.classList.toggle('fumble', fumble);
+    die.classList.add('land');
+    buzz(crit ? [40,60,120] : fumble ? [200] : 60);
+  }
+
   $('b-roll').onclick = async ()=>{
     $('e3').textContent=''; $('b-roll').disabled = true;
-    const { data, error } = await sb.rpc('roll_dice',{p_code:code});
-    if(error) return fail('e3', error);
+    const attacco = $('b-roll').classList.contains('attack');
+    const { data, error } = await sb.rpc(attacco ? 'roll_attack' : 'roll_dice', {p_code:code});
+    if(error){ $('b-roll').disabled = false; return fail('e3', error); }
+
     const r = $('res');
-    r.querySelector('.d').textContent = data.dice;
-    r.querySelector('.t').textContent = data.outcome.title;
-    r.querySelector('.t').style.color = data.outcome.won ? 'var(--jade)' : 'var(--blood)';
-    r.classList.remove('pop'); void r.offsetWidth; r.classList.add('pop');
+    if(attacco){
+      const o = data.outcome;
+      r.querySelector('.d').textContent = '';
+      await spinDie(o.raw, o.crit, o.fumble);
+      r.querySelector('.t').innerHTML = o.crit ? 'Colpo critico!'
+        : o.fumble ? 'Fallimento critico' : (o.won ? 'Abbattuto' : 'Le hai prese');
+      r.querySelector('.t').style.color = o.won ? 'var(--jade)' : 'var(--blood)';
+      $('foe').classList.remove('on');
+    } else {
+      $('die').classList.remove('on');
+      r.querySelector('.d').textContent = data.dice;
+      r.querySelector('.t').textContent = data.card ? data.card.n : data.outcome.title;
+      r.querySelector('.t').style.color = data.tile === 'mostro'
+        ? 'var(--blood)' : (data.outcome?.won ? 'var(--jade)' : 'var(--blood)');
+      r.classList.remove('pop'); void r.offsetWidth; r.classList.add('pop');
+      buzz(45);
+    }
     refresh();
   };
 
