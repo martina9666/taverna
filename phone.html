@@ -95,6 +95,7 @@ button.ghost{background:transparent;border:1px solid var(--rim);color:var(--parc
   <div class="err" id="e3"></div>
   <button class="big drink" id="b-drink" style="display:none">Ho bevuto</button>
   <button class="big" id="b-roll">Tira i dadi</button>
+  <button class="big ghost" id="b-reset" style="display:none;margin-top:10px">Nuova partita</button>
 </div>
 
 <script type="module">
@@ -164,6 +165,8 @@ if(!SUPABASE_URL || !SUPABASE_ANON_KEY){
       ? (players.find(p=>p.id===r.winner_id)?.name||'—')
       : (mine ? 'A te' : turnP?.name||'—');
     $('turn').style.color = mine ? 'var(--amber)' : 'var(--parch)';
+    // solo chi ha aperto il tavolo può azzerare, e solo a partita finita
+    $('b-reset').style.display = (mySeat===0 && r.phase==='ended') ? '' : 'none';
     $('b-roll').style.display = r.phase==='ended' ? 'none' : '';
     $('b-roll').disabled = !mine;
     $('b-roll').textContent = mine ? 'Tira i dadi' : 'Aspetta il tuo turno';
@@ -222,6 +225,14 @@ if(!SUPABASE_URL || !SUPABASE_ANON_KEY){
   $('b-drink').onclick = async ()=>{
     await sb.rpc('ack_drink',{p_code:code});
     refresh();
+  };
+
+  $('b-reset').onclick = async ()=>{
+    $('b-reset').disabled = true;
+    const { error } = await sb.rpc('reset_room',{p_code:code});
+    $('b-reset').disabled = false;
+    if(error) fail('e3', error); else { $('res').querySelector('.d').textContent=''; 
+      $('res').querySelector('.t').textContent=''; refresh(); }
   };
 }
 </script>

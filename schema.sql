@@ -395,6 +395,41 @@ begin
 end;
 $$;
 
+-- =====================================================================
+--  RESET DEL TAVOLO — riporta tutti a zero senza cambiare codice
+-- =====================================================================
+
+create or replace function public.reset_room(p_code text)
+returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r public.rooms;
+begin
+  select * into r from public.rooms where code = upper(p_code) for update;
+  if not found then raise exception 'Partita inesistente'; end if;
+
+  if not exists (select 1 from public.players
+                 where room_id = r.id and user_id = auth.uid() and seat = 0) then
+    raise exception 'Solo chi ha aperto il tavolo può azzerare la partita';
+  end if;
+
+  update public.players
+     set life = 100, pos = 0, points = 0, faints = 0, pending_sips = 0
+   where room_id = r.id;
+
+  -- via la cronologia: le animazioni non devono ripartire da capo
+  delete from public.events where room_id = r.id;
+
+  update public.rooms
+     set phase = 'lobby', current_seat = 0, turn_no = 0, winner_id = null
+   where id = r.id;
+
+  insert into public.events (room_id, type, payload)
+  values (r.id, 'reset', '{}'::jsonb);
+
+  return jsonb_build_object('ok', true);
+end;
+$$;
+
 -- ---------- permessi ----------
 
 grant execute on function public.create_room()                       to anon, authenticated;
@@ -402,3 +437,4 @@ grant execute on function public.join_room(text, text, text)         to anon, au
 grant execute on function public.start_game(text)                    to anon, authenticated;
 grant execute on function public.roll_dice(text)                     to anon, authenticated;
 grant execute on function public.ack_drink(text)                     to anon, authenticated;
+grant execute on function public.reset_room(text)                    to anon, authenticated;

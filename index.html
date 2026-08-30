@@ -598,6 +598,13 @@ if(SUPABASE_URL && SUPABASE_ANON_KEY){
                                  banner('Si comincia','Boccali pieni, dadi in mano.','var(--amber)'); }
     else if(e.type==='drank')   banner(e.payload.name+' ha bevuto','Il boccale non mente.',
                                        hero(e.payload.hero).color);
+    else if(e.type==='reset'){   queue.length = 0;
+      document.getElementById('aCard').classList.remove('on');
+      document.getElementById('aNum').classList.remove('on');
+      const hint = document.getElementById('hint');
+      hint.innerHTML = '<h2>Tavolo azzerato</h2><p>Boccali pieni, gloria a zero. Si ricomincia.</p>';
+      hint.style.display = '';
+      current = 0; snapshot(); }
   }
 
   // Recupera tutto quello che è successo mentre eravamo scollegati.
@@ -647,6 +654,13 @@ if(SUPABASE_URL && SUPABASE_ANON_KEY){
   // rete di sicurezza: se il canale muore in silenzio, ce ne accorgiamo comunque
   setInterval(()=>{ if(!busy && !queue.length) catchUp(); }, 8000);
   document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) catchUp(); });
+
+  // Tasto N sulla TV: abbandona questo tavolo e ne apre uno nuovo di zecca.
+  document.addEventListener('keydown', e=>{
+    if(e.key.toLowerCase() !== 'n') return;
+    localStorage.removeItem('tv_code');
+    location.href = location.pathname;
+  });
 
 } else {
   // ── dimostrazione locale ────────────────────────────────────────
