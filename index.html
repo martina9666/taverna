@@ -9,10 +9,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@400;600;800&family=Archivo:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --night:#17100D; --wood:#2E1D14; --wood-lit:#3F2A1C; --rim:#5A3D28;
-  --parch:#F0DFB8; --dim:#A08767; --amber:#F2A93B; --foam:#FFF3D6;
-  --blood:#C4392B; --brass:#C98B2E; --jade:#4E9B78; --azure:#4A8FC4; --plum:#9B5FA8;
-  --safe:2.5vw;
+  /* impostate da themes.js all'avvio */
+  --night:#17100D; --wood:#2E1D14; --rim:#5A3D28; --parch:#F0DFB8; --dim:#A08767;
+  --accent:#F2A93B; --brass:#C98B2E; --blood:#C4392B; --jade:#4E9B78;
+  --felt:#2B2521; --cell:#221C18; --ink:#12100E; --edge1:#3A2E24; --edge2:#4A3B2C;
+  --amber:var(--accent); --foam:#FFF3D6; --safe:2.5vw;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
@@ -57,10 +58,11 @@ header{display:flex;align-items:center;justify-content:space-between;gap:2rem;fl
 #qr svg rect[fill="white"],#qr svg rect[fill="#fff"]{fill:transparent}
 
 /* ---------- tavolo ---------- */
-.stage{flex:1 1 auto;position:relative;min-height:0;display:grid;place-items:center;
-  padding-bottom:1.6vh;perspective:1700px;perspective-origin:50% 42%}
+.main{flex:1 1 auto;min-height:0;display:flex;gap:1.4vw;align-items:stretch}
+.stage{flex:1 1 auto;position:relative;min-width:0;display:grid;place-items:center;
+  perspective:1700px;perspective-origin:50% 44%}
 /* --tilt a 0deg per tornare al tavolo visto dall'alto */
-.table3d{--tilt:42deg;position:relative;height:100%;aspect-ratio:1200/620;max-width:100%;
+.table3d{--tilt:34deg;position:relative;height:100%;aspect-ratio:1/1;max-width:100%;
   transform:rotateX(var(--tilt));transform-style:preserve-3d;
   transition:filter .45s ease, transform .45s ease}
 .stage.reveal .table3d{filter:brightness(.28) saturate(.5)}
@@ -90,9 +92,9 @@ header{display:flex;align-items:center;justify-content:space-between;gap:2rem;fl
 .stage svg{width:100%;height:100%}
 .tile-ring{transition:stroke-width .3s, opacity .3s}
 .tile.hit .tile-ring{animation:hit .7s ease-out}
-.torch{animation:flick 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.torch{animation:flick 3.2s ease-in-out infinite}
 @keyframes flick{0%,100%{opacity:1}35%{opacity:.72}62%{opacity:.92}}
-@keyframes hit{0%{stroke-width:2.5;opacity:.7}25%{stroke-width:11;opacity:1}100%{stroke-width:2.5;opacity:.7}}
+@keyframes hit{0%{opacity:0;stroke-width:2}25%{opacity:1;stroke-width:9}100%{opacity:0;stroke-width:2}}
 .pawn{transition:transform .22s cubic-bezier(.3,1.5,.5,1)}
 .hopper{transform-box:fill-box;transform-origin:center}
 .hopper.hop{animation:hop .22s ease-out}
@@ -179,7 +181,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:2rem;fl
 .a-num.on{opacity:1}
 .a-num b{font-family:'Grenze Gotisch',serif;font-size:clamp(24px,2.4vw,38px);
   font-weight:800;letter-spacing:0;vertical-align:-.12em}
-.legend{position:absolute;left:50%;bottom:0;transform:translateX(-50%);display:flex;gap:1.1vw;
+.legend{position:absolute;left:50%;bottom:.4vh;transform:translateX(-50%);display:flex;gap:.9vw;
+  z-index:2;
   background:linear-gradient(180deg,#33210F,#241609);border:1px solid var(--rim);
   border-radius:999px;padding:.5vh 1.4vw;box-shadow:0 3px 10px rgba(0,0,0,.5);}
   font-size:clamp(9px,.78vw,12px);letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
@@ -218,8 +221,9 @@ header{display:flex;align-items:center;justify-content:space-between;gap:2rem;fl
   text-shadow:0 2px 10px rgba(0,0,0,.95)}
 
 /* ---------- giocatori ---------- */
-.seats{flex:0 0 auto;display:flex;gap:1.2vw;justify-content:center;align-items:flex-end;padding-top:1vh}
-.seat{position:relative;border:1px solid var(--rim);border-radius:12px;
+.seats{flex:0 0 clamp(180px,15vw,268px);display:flex;flex-direction:column;gap:.8vh;
+  justify-content:center;min-height:0}
+.seat{position:relative;border:1px solid var(--rim);border-radius:10px;flex:0 1 auto;
   background:
     repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 1px, transparent 1px 9px),
     linear-gradient(180deg, #3B2617, #2A1A10);
@@ -228,7 +232,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:2rem;fl
   transition:box-shadow .35s, border-color .35s, transform .35s}
 .seat .port{flex:0 0 auto;line-height:0;filter:saturate(.55) brightness(.72);transition:filter .35s}
 .seat.active .port{filter:none}
-.seat .port svg{width:clamp(42px,3.4vw,64px);height:auto}
+.seat .port svg{width:clamp(34px,2.9vw,52px);height:auto}
 .seat .cls{font-size:clamp(9px,.72vw,12px);letter-spacing:.2em;text-transform:uppercase;
   color:var(--dim);margin-top:.15em}
 .pawn .halo{transition:opacity .4s}
@@ -241,11 +245,11 @@ header{display:flex;align-items:center;justify-content:space-between;gap:2rem;fl
              0 0 40px rgba(242,169,59,.26), 0 6px 14px rgba(0,0,0,.5)}
 .seat.faint{animation:faint .8s ease-out}
 @keyframes faint{0%,100%{transform:translateY(0)}20%{transform:translateY(0) rotate(-2deg)}60%{transform:translateY(6px) rotate(1.5deg)}}
-.seat .glass{width:clamp(46px,3.6vw,66px);height:clamp(70px,5.6vw,100px);flex:0 0 auto}
+.seat .glass{width:clamp(28px,2.3vw,42px);height:clamp(44px,3.6vw,64px);flex:0 0 auto}
 .seat .meta{min-width:0}
 .seat .nm{font-family:'Grenze Gotisch',serif;font-size:clamp(17px,1.7vw,28px);font-weight:600;
   line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:9ch}
-.seat .pts{font-size:clamp(22px,2.4vw,40px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.seat .pts{font-size:clamp(18px,1.8vw,30px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 .seat .pts small{font-size:.32em;font-weight:500;letter-spacing:.22em;color:var(--dim);
   text-transform:uppercase;display:block;margin-top:.3em}
 .seat .sbr{font-size:clamp(10px,.82vw,13px);letter-spacing:.14em;text-transform:uppercase;
@@ -281,7 +285,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:2rem;fl
 <body>
 
 <header>
-  <div class="brand">Eroi da bancone<small>il tavolo</small></div>
+  <div class="brand">Taverna Maledetta<small>bevi, combatti, sopravvivi</small></div>
   <div class="turn"><div class="lbl">tocca a</div><div class="who" id="who">—</div></div>
   <div class="join">
     <div class="code" id="code">····<span>codice tavolo</span></div>
@@ -290,9 +294,10 @@ header{display:flex;align-items:center;justify-content:space-between;gap:2rem;fl
   </div>
 </header>
 
+<div class="main">
 <div class="stage" id="stage">
   <div class="table3d" id="table3d">
-    <svg id="board" viewBox="0 0 1200 620" aria-hidden="true"></svg>
+    <svg id="board" viewBox="0 0 620 620" aria-hidden="true"></svg>
     <div class="pawns" id="pawns"></div>
   </div>
   <div class="arena" id="arena">
@@ -319,11 +324,14 @@ header{display:flex;align-items:center;justify-content:space-between;gap:2rem;fl
   <div class="lobby-hint" id="hint"><h2>Inquadra il codice</h2><p>Il telefono diventa la tua pedina, i tuoi dadi e il tuo boccale.</p></div>
 </div>
 
-<div class="seats" id="seats"></div>
+</div>
+<aside class="seats" id="seats"></aside>
+</div>
 
 <script type="module">
 import { HEROES, hero, heroArt, heroBust, monsterArt } from './characters.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, JOIN_BASE } from './config.js';
+import { THEMES, theme, applyTheme } from './themes.js';
 
 // ── tabellone ──────────────────────────────────────────────────────
 const BOARD = ['taverna','mostro','tesoro','trappola','mostro','evento',
@@ -341,27 +349,35 @@ const TILE = {
 };
 const TARGET = 20;
 
-const CX=600, CY=300, RX=442, RY=228, RW=62, RH=74;
-
-// Su un'ellisse angoli uguali NON danno distanze uguali: le caselle si
-// ammucchiano ai due estremi. Si misura il perimetro e si divide quello.
-const RIM = (()=>{
-  const N = 1440, pts = []; let len = 0;
-  for(let i=0;i<=N;i++){
-    const a = i/N*Math.PI*2 - Math.PI/2;
-    const x = CX + Math.cos(a)*RX, y = CY + Math.sin(a)*RY;
-    if(i) len += Math.hypot(x - pts[i-1].x, y - pts[i-1].y);
-    pts.push({x,y,len});
-  }
-  return pts;
-})();
-const RIM_LEN = RIM[RIM.length-1].len;
-
-function posOf(i){
-  const goal = (i / BOARD.length) * RIM_LEN;
-  let k = 1; while(k < RIM.length && RIM[k].len < goal) k++;
-  return RIM[Math.min(k, RIM.length-1)];
+// il tema è solo dati: cambia palette e nomi, il gioco resta lo stesso
+let THEME = applyTheme('taverna', TINT, TILE);
+function useTheme(id){
+  THEME = applyTheme(id, TINT, TILE);
+  document.querySelector('.brand').innerHTML =
+    THEME.name + '<small>' + THEME.tagline + '</small>';
+  if(typeof drawBoard === 'function') drawBoard();
 }
+
+// ── il tabellone quadrato: quattro angoli e cinque caselle per lato ─
+const S = 620, CNR = 92, SIDE = (S - CNR*2) / 5, DEEP = 84;
+const CX = S/2, CY = S/2;
+
+// 0 = angolo in basso a destra, poi in senso antiorario come da tradizione
+const SPACES = (()=>{
+  const a = [];
+  const put = (x,y,w,h,rot,corner)=>a.push({x,y,w,h,rot,corner:!!corner});
+  put(S-CNR/2, S-CNR/2, CNR, CNR, 0, true);
+  for(let k=0;k<5;k++) put(S-CNR-SIDE/2 - k*SIDE, S-DEEP/2, SIDE, DEEP, 0);
+  put(CNR/2, S-CNR/2, CNR, CNR, 0, true);
+  for(let k=0;k<5;k++) put(DEEP/2, S-CNR-SIDE/2 - k*SIDE, SIDE, DEEP, 90);
+  put(CNR/2, CNR/2, CNR, CNR, 0, true);
+  for(let k=0;k<5;k++) put(CNR+SIDE/2 + k*SIDE, DEEP/2, SIDE, DEEP, 180);
+  put(S-CNR/2, CNR/2, CNR, CNR, 0, true);
+  for(let k=0;k<5;k++) put(S-DEEP/2, CNR+SIDE/2 + k*SIDE, SIDE, DEEP, 270);
+  return a;
+})();
+
+const posOf = i => SPACES[((i % 24) + 24) % 24];
 
 // ── disegno del tavolo ─────────────────────────────────────────────
 const svg = document.getElementById('board');
@@ -410,101 +426,87 @@ function glyph(type, c){
     <path d="M-5 -4 h10 M-5 0 h10 M-5 4 h7" stroke="${DARK}" stroke-width="1.4" opacity=".65"/>`;
 }
 
-// ── il dungeon: pietra, griglia da mappa, corridoi e torce ─────────
+// ── il piano: cornice esterna, campo centrale, angoli illuminati ────
 const rnd = (()=>{ let x = 20260830;
   return ()=> (x = (x*1103515245 + 12345) & 0x7fffffff) / 0x7fffffff; })();
 
-const TW = RX + 78, TH = RY + 76;
-
-// il corridoio che unisce le stanze, ricalcato sul bordo dell'anello
-const ringPath = (()=>{
-  let d = '';
-  for(let i=0;i<RIM.length;i+=24) d += (d ? 'L' : 'M') + RIM[i].x + ' ' + RIM[i].y;
-  return d + 'Z';
-})();
-
-// blocchi di pietra irregolari lungo la parete della caverna
-let masonry = '';
-for(let a=0; a<Math.PI*2; a+=Math.PI/26){
-  const r1 = 1 + rnd()*.03;
-  const x = CX + Math.cos(a)*TW*r1, y = CY + Math.sin(a)*TH*r1;
-  masonry += `<rect x="${x-13}" y="${y-9}" width="26" height="18" rx="2"
-               fill="#221D19" stroke="#3A322B" stroke-width="1" opacity=".9"
-               transform="rotate(${(a*180/Math.PI)+90} ${x} ${y})"/>`;
-}
-
-// quattro torce alle pareti, con la fiamma che trema
 let torches = '';
-[0, Math.PI/2, Math.PI, Math.PI*1.5].forEach((a,k)=>{
-  const x = CX + Math.cos(a)*(TW-6), y = CY + Math.sin(a)*(TH-6);
-  torches += `
-    <g class="torch" style="animation-delay:${k*.37}s">
-      <ellipse cx="${x}" cy="${y}" rx="54" ry="46" fill="url(#flame)"/>
-      <rect x="${x-3}" y="${y-2}" width="6" height="17" rx="2" fill="#3A2A1C"/>
-      <path d="M${x} ${y-16} q7 8 4 14 q-4 5-8 0 q-3-6 4-14z" fill="#F2A93B"/>
-      <path d="M${x} ${y-11} q4 5 2 9 q-3 3-5 0 q-2-4 3-9z" fill="#FFF3D6"/>
-    </g>`;
-});
+[[DEEP/2,DEEP/2],[S-DEEP/2,DEEP/2],[DEEP/2,S-DEEP/2],[S-DEEP/2,S-DEEP/2]]
+  .forEach(([x,y],k)=>{
+    torches += `<ellipse class="torch" cx="${x}" cy="${y}" rx="130" ry="130"
+                 fill="url(#flame)" style="animation-delay:${k*.4}s"/>`;
+  });
 
+function drawBoard(){
 svg.innerHTML = `
   <defs>
-    <pattern id="grid" width="34" height="34" patternUnits="userSpaceOnUse">
-      <path d="M34 0 H0 V34" fill="none" stroke="#4A4038" stroke-width="1" opacity=".24"/>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 H0 V26" fill="none" stroke="var(--ink)" stroke-width="1" opacity=".2"/>
     </pattern>
     <radialGradient id="flame">
-      <stop offset="0%" stop-color="#F2A93B" stop-opacity=".38"/>
-      <stop offset="100%" stop-color="#F2A93B" stop-opacity="0"/>
+      <stop offset="0%" stop-color="var(--accent)" stop-opacity=".22"/>
+      <stop offset="100%" stop-color="var(--accent)" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="depth" cx="50%" cy="46%" r="60%">
-      <stop offset="0%" stop-color="#000" stop-opacity="0"/>
-      <stop offset="100%" stop-color="#000" stop-opacity=".62"/>
-    </radialGradient>
-    <clipPath id="cave"><ellipse cx="${CX}" cy="${CY}" rx="${TW}" ry="${TH}"/></clipPath>
+    <linearGradient id="frame" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="var(--edge2)"/><stop offset="100%" stop-color="var(--edge1)"/>
+    </linearGradient>
   </defs>
 
-  <ellipse cx="${CX}" cy="${CY}" rx="${TW+10}" ry="${TH+9}" fill="#15110E"/>
-  <g clip-path="url(#cave)">
-    <rect x="0" y="0" width="1200" height="620" fill="#2B2521"/>
-    <rect x="0" y="0" width="1200" height="620" fill="url(#grid)"/>
-    <path d="${ringPath}" fill="none" stroke="#3D352E" stroke-width="76"/>
-    <path d="${ringPath}" fill="none" stroke="#4A4038" stroke-width="66"/>
-    <path d="${ringPath}" fill="none" stroke="#241E1A" stroke-width="66"
-          stroke-dasharray="2 32" opacity=".5"/>
-    <ellipse cx="${CX}" cy="${CY}" rx="${TW}" ry="${TH}" fill="url(#depth)"/>
-  </g>
-  ${masonry}
+  <rect x="0" y="0" width="${S}" height="${S}" rx="10" fill="url(#frame)"/>
+  <rect x="${DEEP}" y="${DEEP}" width="${S-DEEP*2}" height="${S-DEEP*2}"
+        fill="var(--felt)"/>
+  <rect x="${DEEP}" y="${DEEP}" width="${S-DEEP*2}" height="${S-DEEP*2}"
+        fill="url(#grid)"/>
   ${torches}
-  <ellipse cx="${CX}" cy="${CY}" rx="${TW}" ry="${TH}" fill="none"
-           stroke="#181410" stroke-width="4"/>
+  <rect x="${DEEP}" y="${DEEP}" width="${S-DEEP*2}" height="${S-DEEP*2}"
+        fill="none" stroke="var(--ink)" stroke-width="3"/>
+  <rect x="2" y="2" width="${S-4}" height="${S-4}" rx="9" fill="none"
+        stroke="var(--ink)" stroke-width="4"/>
 
-  <g opacity=".1" fill="none" stroke="#F0DFB8" stroke-width="2.5" stroke-linecap="round">
-    <circle cx="${CX}" cy="${CY}" r="72"/>
-    <path d="M${CX-52} ${CY-38} L${CX+52} ${CY+38} M${CX+52} ${CY-38} L${CX-52} ${CY+38}"/>
-    <path d="M${CX-22} ${CY-24} h38 a4 4 0 0 1 4 4 v38 a6 6 0 0 1 -6 6 h-34 a6 6 0 0 1 -6 -6
-             v-38 a4 4 0 0 1 4 -4z"/>
+  <g opacity=".12" fill="none" stroke="var(--parch)" stroke-width="3" stroke-linecap="round">
+    <circle cx="${CX}" cy="${CY}" r="78"/>
+    <path d="M${CX-56} ${CY-42} L${CX+56} ${CY+42} M${CX+56} ${CY-42} L${CX-56} ${CY+42}"/>
+    <path d="M${CX-24} ${CY-26} h42 a5 5 0 0 1 5 5 v42 a7 7 0 0 1 -7 7 h-38 a7 7 0 0 1 -7 -7
+             v-42 a5 5 0 0 1 5 -5z"/>
   </g>`;
 
-// ── le caselle: medaglioni incassati nel legno ──────────────────────
-// ogni casella è una camera scavata nella roccia
-const tiles = BOARD.map((type,i)=>{
-  const {x,y} = posOf(i), c = TINT[type], W = 68, H = 60;
+// ogni casella è un riquadro con la fascia colorata verso l'esterno,
+// come sui tabelloni classici: la fascia dice il tipo, l'icona il resto
+tiles.length = 0;
+BOARD.forEach((type,i)=>{
+  const sp = posOf(i), c = TINT[type], L = TILE[type].n;
+  const x = sp.x - sp.w/2, y = sp.y - sp.h/2, band = 17;
   const g = el('g',{class:'tile'});
+
+  const inner = sp.corner
+    ? `<g transform="translate(${sp.x} ${sp.y}) scale(1.15)">${glyph(type,c)}</g>`
+    : `<g transform="rotate(${sp.rot} ${sp.x} ${sp.y})">
+         <rect x="${sp.x-sp.w/2}" y="${sp.y+sp.h/2-band}" width="${sp.w}" height="${band}"
+               fill="${c}"/>
+         <text x="${sp.x}" y="${sp.y+sp.h/2-5}" text-anchor="middle"
+               font-family="Archivo,sans-serif" font-size="11" font-weight="700"
+               letter-spacing="1.2" fill="#17100D">${L.toUpperCase()}</text>
+         <g transform="translate(${sp.x} ${sp.y-6}) scale(.86)">${glyph(type,c)}</g>
+       </g>`;
+
   g.innerHTML = `
-    <rect x="${x-W/2-5}" y="${y-H/2-5}" width="${W+10}" height="${H+10}" rx="3" fill="#12100E"/>
-    <rect x="${x-W/2-3}" y="${y-H/2-3}" width="${W+6}" height="${H+6}" rx="2"
-          fill="#5A4F45" stroke="#6E6157" stroke-width="1"/>
-    <rect x="${x-W/2}" y="${y-H/2}" width="${W}" height="${H}" rx="1" fill="#231D19"/>
-    <rect x="${x-W/2}" y="${y-H/2}" width="${W}" height="${H}" fill="url(#grid)" opacity=".55"/>
-    <rect class="tile-ring" x="${x-W/2+3}" y="${y-H/2+3}" width="${W-6}" height="${H-6}"
-          fill="none" stroke="${c}" stroke-width="2.5" opacity=".72"/>
-    <g transform="translate(${x} ${y}) scale(.92)">${glyph(type,c)}</g>`;
-  svg.append(g); return g;
+    <rect x="${x}" y="${y}" width="${sp.w}" height="${sp.h}" fill="var(--cell)"/>
+    <rect class="tile-ring" x="${x+1.5}" y="${y+1.5}" width="${sp.w-3}" height="${sp.h-3}"
+          fill="none" stroke="${c}" stroke-width="2" opacity="0"/>
+    ${inner}
+    <rect x="${x}" y="${y}" width="${sp.w}" height="${sp.h}" fill="none"
+          stroke="var(--ink)" stroke-width="2"/>`;
+  svg.append(g); tiles.push(g);
 });
-
-const shadowLayer = el('g'); svg.append(shadowLayer);
-
+svg.append(shadowLayer);
 document.getElementById('legend').innerHTML = Object.entries(TILE)
   .map(([k,v])=>`<span><i style="background:${TINT[k]}"></i>${v.n}</span>`).join('');
+}
+
+const tiles = [];
+
+const shadowLayer = el('g');
+drawBoard();
 
 // stessa iconografia delle caselle, riusata dentro l'arena
 // icone di effetto, le stesse della legenda del regolamento
@@ -633,8 +635,8 @@ function renderPawns(){
 function place(id, pos, off){
   const t = pawns.get(id); if(!t) return;
   const {x,y} = posOf(pos);
-  t.root.style.left = ((x + (off ?? t.off)) / 1200 * 100) + '%';
-  t.root.style.top  = ((y + 12) / 620 * 100) + '%';
+  t.root.style.left = ((x + (off ?? t.off)) / 620 * 100) + '%';
+  t.root.style.top  = ((y + 16) / 620 * 100) + '%';
   const sh = shadowLayer.querySelector(`[data-p="${id}"]`) ||
     shadowLayer.appendChild(el('ellipse',{'data-p':id, rx:17, ry:7,
       fill:'#0D0906', opacity:.45}));
@@ -1008,6 +1010,7 @@ if(SUPABASE_URL && SUPABASE_ANON_KEY){
                                  banner('Si comincia','Boccali pieni, dadi in mano.','var(--amber)'); }
     else if(e.type==='drank')   banner(e.payload.name+' ha bevuto','Il boccale non mente.',
                                        hero(e.payload.hero).color);
+    else if(e.type==='theme'){ useTheme(e.payload.theme); renderSeats(); }
     else if(e.type==='refill') banner(e.payload.name + ' ha rabboccato',
       'Bicchiere pieno. La sbronza però resta.', hero(e.payload.hero).color);
     else if(e.type==='reset'){   queue.length = 0;
@@ -1059,6 +1062,7 @@ if(SUPABASE_URL && SUPABASE_ANON_KEY){
     .eq('room_id',room.id).order('id',{ascending:false}).limit(1).maybeSingle();
   lastEventId = last?.id || 0;
 
+  if(room.state?.theme) useTheme(room.state.theme);
   await snapshot();
   connect();
 

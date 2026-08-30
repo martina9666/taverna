@@ -186,7 +186,8 @@ language plpgsql security definer set search_path = public as $$
 declare r public.rooms;
 begin
   insert into public.rooms (code, state)
-  values (gen_code(), jsonb_build_object('board', board_layout(), 'target', 20))
+  values (gen_code(), jsonb_build_object('board', board_layout(), 'target', 20,
+                                        'theme', 'taverna'))
   returning * into r;
   return jsonb_build_object('code', r.code, 'room_id', r.id);
 end;
@@ -241,6 +242,34 @@ begin
   values (r.id, 'joined', jsonb_build_object('name', p.name, 'seat', p.seat, 'hero', p.hero));
 
   return jsonb_build_object('player_id', p.id, 'seat', p.seat, 'room_id', r.id, 'rejoined', false);
+end;
+$$;
+
+-- =====================================================================
+--  SCEGLI IL TEMA  (solo in lobby, solo chi ha aperto il tavolo)
+-- =====================================================================
+
+create or replace function public.set_theme(p_code text, p_theme text)
+returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r public.rooms;
+begin
+  select * into r from public.rooms where code = upper(p_code) for update;
+  if not found then raise exception 'Partita inesistente'; end if;
+  if r.phase <> 'lobby' then raise exception 'Il tema si sceglie prima di iniziare'; end if;
+
+  if not exists (select 1 from public.players
+                 where room_id = r.id and user_id = auth.uid() and seat = 0) then
+    raise exception 'Sceglie chi ha aperto il tavolo';
+  end if;
+
+  update public.rooms set state = jsonb_set(state, '{theme}', to_jsonb(p_theme))
+   where id = r.id;
+
+  insert into public.events (room_id, type, payload)
+  values (r.id, 'theme', jsonb_build_object('theme', p_theme));
+
+  return jsonb_build_object('ok', true, 'theme', p_theme);
 end;
 $$;
 
@@ -710,3 +739,4 @@ grant execute on function public.reset_room(text)                    to anon, au
 grant execute on function public.arm_ability(text)                   to anon, authenticated;
 grant execute on function public.refill_glass(text)                  to anon, authenticated;
 grant execute on function public.roll_attack(text)                   to anon, authenticated;
+grant execute on function public.set_theme(text, text)               to anon, authenticated;
