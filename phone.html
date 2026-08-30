@@ -23,9 +23,10 @@ input{width:100%;background:var(--wood);border:1px solid var(--rim);border-radiu
 input:focus{outline:2px solid var(--amber);outline-offset:1px}
 #code{letter-spacing:.34em;text-transform:uppercase;text-align:center;font-size:30px}
 .themes{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px;
-  max-height:38vh;overflow-y:auto;padding:2px;-webkit-overflow-scrolling:touch}
+  max-height:52vh;overflow-y:auto;padding:2px 5px 2px 2px;-webkit-overflow-scrolling:touch;scrollbar-color:var(--accent) var(--wood)}
 .theme{background:var(--wood);border:2px solid var(--rim);border-radius:12px;padding:11px 10px;
   text-align:left;cursor:pointer;color:var(--parch);font:inherit;transition:border-color .2s}
+.theme .thumb{height:78px;margin:-7px -6px 8px;border-radius:8px;background-size:cover;background-position:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
 .theme .tn{font-family:'Grenze Gotisch',serif;font-size:17px;font-weight:600;line-height:1.1}
 .theme .tg{font-size:10.5px;color:var(--dim);margin-top:3px;line-height:1.25;min-height:2.5em}
 .theme .sw{display:flex;gap:4px;margin-top:7px}
@@ -245,7 +246,7 @@ if(!SUPABASE_URL || !SUPABASE_ANON_KEY){
       const b = document.createElement('button');
       b.className = 'theme'; b.type = 'button';
       b.style.borderColor = t.id === attivo ? t.css.accent : '';
-      b.innerHTML = `<div class="tn" style="color:${t.css.accent}">${t.name}</div>
+      b.innerHTML = `<div class="thumb" style="background-image:linear-gradient(180deg,transparent 45%,rgba(0,0,0,.55)),url('art/${t.id}/centro.png')"></div><div class="tn" style="color:${t.css.accent}">${t.name}</div>
         <div class="tg">${t.tagline}</div>
         <div class="sw">${Object.values(t.tint).map(c=>
           `<i style="background:${c}"></i>`).join('')}</div>`;
