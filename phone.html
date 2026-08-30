@@ -34,8 +34,8 @@ input:focus{outline:2px solid var(--amber);outline-offset:1px}
 .hero{background:var(--wood);border:2px solid var(--rim);border-radius:14px;padding:9px 5px 8px;
   text-align:center;cursor:pointer;color:var(--parch);font:inherit;transition:border-color .2s,transform .2s}
 .hero[aria-pressed="true"]{transform:translateY(-3px)}
-.hero svg{width:52px;height:52px;filter:saturate(.5) brightness(.7);transition:filter .2s}
-.hero[aria-pressed="true"] svg{filter:none}
+.hero svg,.hero .pic{width:52px;height:52px;filter:saturate(.5) brightness(.7);transition:filter .2s}
+.hero[aria-pressed="true"] svg,.hero[aria-pressed="true"] .pic{filter:none}
 .hero .hn{font-family:'Grenze Gotisch',serif;font-size:16px;font-weight:600;margin-top:3px}
 .hero .ht{font-size:9.5px;line-height:1.25;color:var(--dim);margin-top:2px;min-height:2.4em}
 button.big{width:100%;border:0;border-radius:14px;padding:19px;font:700 19px Archivo;
@@ -47,7 +47,7 @@ button.ghost{background:transparent;border:1px solid var(--rim);color:var(--parc
 .list{margin-top:22px;display:flex;flex-direction:column;gap:10px}
 .row{display:flex;align-items:center;gap:12px;background:var(--wood);border:1px solid var(--rim);
   border-radius:12px;padding:13px 15px}
-.row svg{flex:0 0 auto}
+.row svg,.row .pic{flex:0 0 auto}
 .row b{font-family:'Grenze Gotisch',serif;font-size:20px;font-weight:600}
 .row .tag{margin-left:auto;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
 
@@ -63,6 +63,11 @@ button.ghost{background:transparent;border:1px solid var(--rim);color:var(--parc
 .foe{display:none;text-align:center;margin-top:14px}
 .foe.on{display:block;animation:foeIn .8s cubic-bezier(.2,1.35,.35,1)}
 @keyframes foeIn{0%{opacity:0;transform:translateY(40px) scale(.7)}100%{opacity:1;transform:none}}
+.pic{display:inline-block;border-radius:50%;overflow:hidden;border:2.5px solid;
+  background:#20140E;line-height:0;vertical-align:middle}
+.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.beastimg{width:min(62vw,240px);height:auto;filter:drop-shadow(0 14px 26px rgba(0,0,0,.7));
+  animation:breathe 2.6s ease-in-out infinite}
 .foe .art svg{width:min(62vw,240px);height:auto;filter:drop-shadow(0 14px 26px rgba(0,0,0,.7));
   animation:breathe 2.6s ease-in-out infinite}
 @keyframes breathe{50%{transform:scale(1.04) translateY(-5px)}}
@@ -169,6 +174,29 @@ import { HEROES, hero, heroBust, monsterArt } from './characters.js';
 import { THEMES, theme, applyTheme } from './themes.js';
 
 let TEMA = theme('taverna');
+
+// stesse immagini della TV: se il file c'è viene usato, altrimenti il disegno
+const ART = new Set();
+const artUrl = (...p) => 'art/' + p.join('/') + '.png';
+const probe = (k,u) => new Promise(r=>{ const i=new Image();
+  i.onload=()=>{ART.add(k);r();}; i.onerror=()=>r(); i.src=u; });
+
+async function loadArt(id){
+  const a = [probe(`${id}/centro`, artUrl(id,'centro'))];
+  for(let i=0;i<7;i++) a.push(probe(`${id}/mostro-${i}`, artUrl(id,'mostro-'+i)));
+  HEROES.forEach(h=> a.push(probe(`eroi/${h.id}`, artUrl('eroi', h.id))));
+  await Promise.all(a);
+}
+
+function portrait(id, size){
+  if(!ART.has(`eroi/${id}`)) return heroBust(id, size);
+  const h = hero(id);
+  return `<span class="pic" style="width:${size}px;height:${size}px;
+    border-color:${h.color}"><img src="${artUrl('eroi', id)}" alt="${h.name}"></span>`;
+}
+const beastPic = (nome, idx) => ART.has(`${TEMA.id}/mostro-${idx}`)
+  ? `<img class="beastimg" src="${artUrl(TEMA.id,'mostro-'+idx)}" alt="${nome}">`
+  : monsterArt(nome, 240);
 const cardName = (tile, card) =>
   (TEMA.deck?.[tile]?.[card?.i]) || card?.n || '';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
@@ -183,7 +211,7 @@ HEROES.forEach(h=>{
   b.className='hero'; b.type='button';
   b.setAttribute('aria-pressed', h.id===myHero);
   b.style.borderColor = h.id===myHero ? h.color : '';
-  b.innerHTML = heroBust(h.id,52) + `<div class="hn" style="color:${h.color}">${h.name}</div>
+  b.innerHTML = portrait(h.id,52) + `<div class="hn" style="color:${h.color}">${h.name}</div>
     <div class="ht">${h.title}<br><span style="opacity:.75">${h.role}</span></div>`;
   b.onclick = ()=>{ myHero = h.id;
     [...hbox.children].forEach((c,i)=>{
@@ -239,7 +267,7 @@ if(!SUPABASE_URL || !SUPABASE_ANON_KEY){
       show('v-lobby');
       $('lobby-code').textContent = 'codice ' + code;
       $('list').innerHTML = players.map(p=>`<div class="row">
-        ${heroBust(p.hero,34)}
+        ${portrait(p.hero,34)}
         <b style="color:${hero(p.hero).color}">${p.name}</b>
         <span class="tag">${p.id===meId?'tu':hero(p.hero).name}</span></div>`).join('');
       $('b-start').style.display = mySeat===0 ? '' : 'none';
@@ -254,7 +282,8 @@ if(!SUPABASE_URL || !SUPABASE_ANON_KEY){
       return;
     }
 
-    TEMA = theme(r.state?.theme || 'taverna');
+    const nuovo = r.state?.theme || 'taverna';
+    if(nuovo !== TEMA.id || !ART.size){ TEMA = theme(nuovo); await loadArt(nuovo); }
     applyTheme(TEMA.id);
     show('v-game');
     const turnP = players.find(p=>p.seat===r.current_seat);
@@ -264,7 +293,7 @@ if(!SUPABASE_URL || !SUPABASE_ANON_KEY){
     // il mostro compare anche qui, non solo sulla TV
     if(enc){
       $('foe').classList.add('on');
-      $('foeArt').innerHTML = monsterArt(enc.n, 240);
+      $('foeArt').innerHTML = beastPic(cardName('mostro', enc), enc.i ?? 0);
       $('foeName').textContent = cardName('mostro', enc);
       $('foeCd').textContent = enc.f;
     } else $('foe').classList.remove('on');
