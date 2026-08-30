@@ -690,39 +690,70 @@ svg.innerHTML = `
 tiles.length = 0;
 BOARD.forEach((type,i)=>{
   const sp = posOf(i), c = TINT[type], L = TILE[type].n;
-  const x = sp.x - sp.w/2, y = sp.y - sp.h/2, band = 17;
+  const x = sp.x-sp.w/2, y = sp.y-sp.h/2, band = sp.corner ? 22 : 19;
   const g = el('g',{class:'tile'});
+  const hasPicture = ART.has(`${THEME.id}/centro`);
+  const pictureUrl = hasPicture ? artUrl(THEME.id,'centro') : '';
+  const alignments=['xMinYMin','xMidYMin','xMaxYMin','xMinYMid','xMidYMid','xMaxYMid','xMinYMax','xMidYMax','xMaxYMax'];
+  const align=alignments[i%alignments.length];
 
-  // la fascia colorata guarda sempre verso l'esterno del tabellone,
-  // ma il testo resta dritto: sulla TV nessuno gira attorno al tavolo
-  const bandRect = {
+  const bandRect={
     0:   `x="${x}" y="${y+sp.h-band}" width="${sp.w}" height="${band}"`,
     90:  `x="${x}" y="${y}" width="${band}" height="${sp.h}"`,
     180: `x="${x}" y="${y}" width="${sp.w}" height="${band}"`,
-    270: `x="${x+sp.w-band}" y="${y}" width="${band}" height="${sp.h}"`,
+    270: `x="${x+sp.w-band}" y="${y}" width="${band}" height="${sp.h}"`
   }[sp.rot];
 
-  const label = sp.rot === 0 || sp.rot === 180
-    ? `<text x="${sp.x}" y="${sp.rot === 0 ? y+sp.h-band-7 : y+band+15}" text-anchor="middle"
-             font-family="Archivo,sans-serif" font-size="12" font-weight="700"
-             letter-spacing="1" fill="var(--parch)" opacity=".78">${L.toUpperCase()}</text>`
-    : '';
+  let photo='';
+  if(hasPicture){
+    const box={
+      0:   {x:x+5,y:y+5,w:sp.w-10,h:sp.h-band-25},
+      180: {x:x+5,y:y+band+20,w:sp.w-10,h:sp.h-band-25},
+      90:  {x:x+band+20,y:y+5,w:sp.w-band-25,h:sp.h-10},
+      270: {x:x+5,y:y+5,w:sp.w-band-25,h:sp.h-10}
+    }[sp.rot] || {x:x+6,y:y+6,w:sp.w-12,h:sp.h-12};
+    photo=`<image href="${pictureUrl}" x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}"
+                  preserveAspectRatio="${align} slice" opacity=".9"/>
+           <rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}"
+                 fill="none" stroke="var(--ink)" stroke-width="1" opacity=".45"/>`;
+  }
 
-  const inner = sp.corner
-    ? `<g transform="translate(${sp.x} ${sp.y}) scale(1.2)">${glyph(type,c)}</g>`
-    : `<rect ${bandRect} fill="${c}"/>
-       ${label}
-       <g transform="translate(${sp.x + (sp.rot===90 ? 7 : sp.rot===270 ? -7 : 0)}
-                                ${sp.y + (sp.rot===0 ? -9 : sp.rot===180 ? 9 : 0)})
-                     scale(.9)">${glyph(type,c)}</g>`;
+  const labelPos={
+    0:   `x="${sp.x}" y="${y+sp.h-band-6}" text-anchor="middle"`,
+    180: `x="${sp.x}" y="${y+band+14}" text-anchor="middle"`,
+    90:  `transform="translate(${x+band+14} ${sp.y}) rotate(-90)" text-anchor="middle"`,
+    270: `transform="translate(${x+sp.w-band-14} ${sp.y}) rotate(90)" text-anchor="middle"`
+  }[sp.rot];
+  const label=`<text ${labelPos} font-family="Archivo,sans-serif" font-size="9.5" font-weight="800"
+                     letter-spacing=".45" fill="var(--ink)">${L.toUpperCase()}</text>`;
 
-  g.innerHTML = `
-    <rect x="${x}" y="${y}" width="${sp.w}" height="${sp.h}" fill="var(--cell)"/>
-    <rect class="tile-ring" x="${x+1.5}" y="${y+1.5}" width="${sp.w-3}" height="${sp.h-3}"
-          fill="none" stroke="${c}" stroke-width="2" opacity="0"/>
-    ${inner}
+  const iconOffset={
+    0:[sp.x,y+sp.h-band/2],180:[sp.x,y+band/2],
+    90:[x+band/2,sp.y],270:[x+sp.w-band/2,sp.y]
+  }[sp.rot] || [sp.x,sp.y];
+
+  const normal=`
+    ${photo}
+    <rect ${bandRect} fill="${c}"/>
+    ${label}
+    <g transform="translate(${iconOffset[0]} ${iconOffset[1]}) scale(.56)">${glyph(type,'#fff')}</g>`;
+
+  const corner=`
+    ${hasPicture ? `<image href="${pictureUrl}" x="${x+5}" y="${y+5}" width="${sp.w-10}" height="${sp.h-10}"
+       preserveAspectRatio="${align} slice" opacity=".78"/>` : ''}
+    <rect x="${x}" y="${y+sp.h-band}" width="${sp.w}" height="${band}" fill="${c}" opacity=".96"/>
+    <rect x="${x+6}" y="${y+6}" width="${sp.w-12}" height="${sp.h-12}" fill="none" stroke="${c}" stroke-width="2"/>
+    <g transform="translate(${sp.x} ${sp.y-5}) scale(1.05)">${glyph(type,'#fff')}</g>
+    <text x="${sp.x}" y="${y+sp.h-7}" text-anchor="middle" font-family="Archivo,sans-serif"
+      font-size="9.5" font-weight="800" fill="#fff" letter-spacing=".5">${L.toUpperCase()}</text>`;
+
+  g.innerHTML=`
+    <rect x="${x}" y="${y}" width="${sp.w}" height="${sp.h}" fill="var(--parch)" opacity=".97"/>
+    <rect class="tile-ring" x="${x+2}" y="${y+2}" width="${sp.w-4}" height="${sp.h-4}"
+          fill="none" stroke="${c}" stroke-width="4" opacity="0"/>
+    ${sp.corner ? corner : normal}
     <rect x="${x}" y="${y}" width="${sp.w}" height="${sp.h}" fill="none"
-          stroke="var(--ink)" stroke-width="2"/>`;
+          stroke="var(--ink)" stroke-width="2.6"/>`;
   svg.append(g); tiles.push(g);
 });
 svg.append(shadowLayer);
