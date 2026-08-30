@@ -191,6 +191,23 @@ export const MIEI_TEMI = [
 
 THEMES.push(...MIEI_TEMI);
 
+// Anche le parole fanno parte dell'ambientazione: TV e telefono le leggono qui.
+const UI_BY_THEME = {
+  taverna:    {points:'gloria', danger:'sbronza', reserve:'sorsi nel boccale', roll:'Tira i dadi', attack:'Attacca!', refill:'Rabbocca il boccale', acknowledge:'Ho bevuto', difficulty:'classe difficoltà', turn:'tocca a', prompt:'tira il dado dal telefono'},
+  nebulosa:   {points:'crediti', danger:'stress di bordo', reserve:'ossigeno', roll:'Avvia il lancio', attack:'Fuoco!', refill:'Ricarica ossigeno', acknowledge:'Danno registrato', difficulty:'livello minaccia', turn:'rotta di', prompt:'avvia il lancio dal comunicatore'},
+  collegio:   {points:'punti casata', danger:'caos magico', reserve:'cariche bacchetta', roll:'Lancia i dadi', attack:'Duella!', refill:'Ricarica la bacchetta', acknowledge:'Incantesimo subito', difficulty:'livello d’incanto', turn:'lezione di', prompt:'lancia il dado dal grimorio'},
+  abissi:     {points:'perle', danger:'narcosi', reserve:'aria rimasta', roll:'Lancia i dadi', attack:'Colpisci!', refill:'Ricarica l’aria', acknowledge:'Effetto subito', difficulty:'profondità pericolo', turn:'immersione di', prompt:'lancia il dado dal sonar'},
+  bestiole:   {points:'medaglie', danger:'stanchezza', reserve:'energia squadra', roll:'Lancia i dadi', attack:'Sfida!', refill:'Cura la squadra', acknowledge:'Effetto applicato', difficulty:'livello sfida', turn:'turno di', prompt:'lancia il dado dal dispositivo'},
+  ribellione: {points:'onore ribelle', danger:'allerta imperiale', reserve:'cariche energetiche', roll:'Lancia i dadi', attack:'Combatti!', refill:'Ricarica la cella', acknowledge:'Danno registrato', difficulty:'livello minaccia', turn:'missione di', prompt:'lancia il dado dal comunicatore'},
+  regno:      {points:'frammenti', danger:'maledizione', reserve:'cuori rimasti', roll:'Lancia i dadi', attack:'Combatti!', refill:'Riposa al villaggio', acknowledge:'Colpo subito', difficulty:'forza guardiano', turn:'viaggio di', prompt:'lancia il dado dal talismano'},
+  cacciatore: {points:'corone', danger:'tossicità', reserve:'pozioni rimaste', roll:'Getta i dadi', attack:'Affronta il mostro!', refill:'Prepara le pozioni', acknowledge:'Pozione bevuta', difficulty:'pericolosità', turn:'contratto di', prompt:'getta il dado dal medaglione'},
+  ali:        {points:'luce', danger:'ombra', reserve:'energia magica', roll:'Lancia i dadi', attack:'Trasformati!', refill:'Ricarica la magia', acknowledge:'Magia usata', difficulty:'potere oscuro', turn:'volo di', prompt:'lancia il dado dal cristallo'},
+  neon:       {points:'crediti vittoria', danger:'allerta', reserve:'energia', roll:'Avvia il lancio', attack:'Hackera!', refill:'Ricarica energia', acknowledge:'Sovraccarico gestito', difficulty:'livello sicurezza', turn:'corsa di', prompt:'avvia il lancio dal controller'},
+  medievale:  {points:'prestigio', danger:'ferite', reserve:'provviste', roll:'Lancia i dadi', attack:'All’assalto!', refill:'Rifornisci le scorte', acknowledge:'Danno subito', difficulty:'forza nemica', turn:'turno di', prompt:'lancia il dado dallo scudo'}
+};
+const UI_FALLBACK = UI_BY_THEME.taverna;
+THEMES.forEach(t => { t.ui = {...UI_FALLBACK, ...(UI_BY_THEME[t.id] || {})}; });
+
 export const theme = id => THEMES.find(t => t.id === id) || THEMES[0];
 
 // Applica un tema alla pagina: variabili CSS più nomi delle caselle.
