@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eroi da bancone — tavolo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@400;600;800&family=Archivo:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --night:#17100D; --wood:#2E1D14; --wood-lit:#3F2A1C; --rim:#5A3D28;
+  --parch:#F0DFB8; --dim:#A08767; --amber:#F2A93B; --foam:#FFF3D6;
+  --blood:#C4392B; --brass:#C98B2E; --jade:#4E9B78; --azure:#4A8FC4; --plum:#9B5FA8;
+  --safe:2.5vw;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--night); color:var(--parch);
+  font-family:Archivo,system-ui,sans-serif;
+  overflow:hidden;
+  display:flex; flex-direction:column;
+  padding:1.6vh var(--safe);
+}
+body::after{ /* luce di candela sul tavolo */
+  content:""; position:fixed; inset:0; pointer-events:none;
+  background:radial-gradient(60% 55% at 50% 42%, rgba(242,169,59,.10), transparent 70%);
+}
+
+/* ---------- testata ---------- */
+header{display:flex;align-items:center;justify-content:space-between;gap:2rem;flex:0 0 auto}
+.brand{font-family:'Grenze Gotisch',serif;font-size:clamp(20px,2.2vw,34px);font-weight:800;
+  letter-spacing:.06em;color:var(--brass);line-height:1}
+.brand small{display:block;font-family:Archivo;font-size:.36em;font-weight:500;
+  letter-spacing:.28em;color:var(--dim);margin-top:.35em}
+.turn{text-align:center;flex:1}
+.turn .who{font-family:'Grenze Gotisch',serif;font-size:clamp(28px,4.4vw,68px);font-weight:800;line-height:1}
+.turn .lbl{font-size:clamp(11px,.9vw,15px);letter-spacing:.3em;color:var(--dim);text-transform:uppercase}
+.join{display:flex;align-items:center;gap:1rem}
+.link{width:9px;height:9px;border-radius:50%;background:var(--jade);flex:0 0 auto;
+  transition:background .4s}
+.link.down{background:var(--blood);animation:pulse 1.1s ease-in-out infinite}
+.join .code{font-family:'Grenze Gotisch',serif;font-size:clamp(26px,3.2vw,50px);font-weight:800;
+  letter-spacing:.12em;line-height:1;color:var(--parch)}
+.join .code span{display:block;font-family:Archivo;font-size:.24em;font-weight:500;
+  letter-spacing:.24em;color:var(--dim);text-transform:uppercase}
+#qr{width:clamp(64px,6vw,104px);height:clamp(64px,6vw,104px);background:var(--parch);
+  border-radius:8px;padding:5px;display:grid;place-items:center}
+#qr canvas,#qr img,#qr svg{width:100%;height:100%;display:block}
+#qr svg path,#qr svg rect{fill:#17100D}
+#qr svg rect[fill="white"],#qr svg rect[fill="#fff"]{fill:transparent}
+
+/* ---------- tavolo ---------- */
+.stage{flex:1 1 auto;position:relative;min-height:0;display:grid;place-items:center}
+.stage svg{width:100%;height:100%}
+.tile-ring{transition:stroke-width .3s, opacity .3s}
+.tile.hit .tile-ring{animation:hit .7s ease-out}
+@keyframes hit{0%{stroke-width:3;opacity:.7}30%{stroke-width:14;opacity:1}100%{stroke-width:3;opacity:.7}}
+.pawn{transition:transform .22s cubic-bezier(.3,1.5,.5,1)}
+.hopper{transform-box:fill-box;transform-origin:center}
+.hopper.hop{animation:hop .22s ease-out}
+@keyframes hop{50%{transform:translateY(-14px) scale(1.14)}}
+
+/* ---------- dado ---------- */
+.dice-stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  perspective:900px;pointer-events:none}
+.cube{width:96px;height:96px;position:relative;transform-style:preserve-3d;
+  transition:transform 1.15s cubic-bezier(.2,.9,.25,1);opacity:0}
+.cube.on{opacity:1}
+.face{position:absolute;inset:0;background:var(--foam);border-radius:14px;
+  border:2px solid #d8c69b;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);
+  padding:12px;box-shadow:inset 0 0 18px rgba(120,80,30,.25)}
+.pip{width:14px;height:14px;border-radius:50%;background:#2B1B10;align-self:center;justify-self:center}
+.f1{transform:translateZ(48px)} .f6{transform:rotateY(180deg) translateZ(48px)}
+.f2{transform:rotateY(90deg) translateZ(48px)} .f5{transform:rotateY(-90deg) translateZ(48px)}
+.f3{transform:rotateX(90deg) translateZ(48px)} .f4{transform:rotateX(-90deg) translateZ(48px)}
+
+/* ---------- annuncio ---------- */
+.banner{position:absolute;left:50%;top:62%;transform:translate(-50%,0);text-align:center;
+  opacity:0;pointer-events:none;width:min(760px,80%)}
+.banner.on{animation:bann 2.6s cubic-bezier(.2,.9,.25,1) forwards}
+@keyframes bann{
+  0%{opacity:0;transform:translate(-50%,26px) scale(.94)}
+  12%{opacity:1;transform:translate(-50%,0) scale(1)}
+  80%{opacity:1;transform:translate(-50%,0) scale(1)}
+  100%{opacity:0;transform:translate(-50%,-14px) scale(1)}}
+.banner h2{font-family:'Grenze Gotisch',serif;font-size:clamp(30px,4vw,60px);font-weight:800;line-height:1.05}
+.banner p{font-size:clamp(14px,1.4vw,24px);color:var(--dim);margin-top:.3em}
+
+/* ---------- giocatori ---------- */
+.seats{flex:0 0 auto;display:flex;gap:1.2vw;justify-content:center;align-items:flex-end;padding-top:1vh}
+.seat{background:var(--wood);border:1px solid var(--rim);border-radius:14px;
+  padding:.9vh 1vw;display:flex;align-items:center;gap:.75vw;min-width:0;
+  transition:box-shadow .35s, border-color .35s, transform .35s}
+.seat .port{flex:0 0 auto;line-height:0;filter:saturate(.55) brightness(.72);transition:filter .35s}
+.seat.active .port{filter:none}
+.seat .port svg{width:clamp(42px,3.4vw,64px);height:auto}
+.seat .cls{font-size:clamp(9px,.72vw,12px);letter-spacing:.2em;text-transform:uppercase;
+  color:var(--dim);margin-top:.15em}
+.pawn .halo{transition:opacity .4s}
+.pawn.lead .halo{opacity:1;animation:halo 1.9s ease-in-out infinite}
+.pawn.lead .plate rect{opacity:1}
+@keyframes halo{0%,100%{r:27;opacity:.9}50%{r:31;opacity:.35}}
+.pawn:not(.lead) .hopper{opacity:.82}
+.seat.active{border-color:var(--amber);box-shadow:0 0 0 2px rgba(242,169,59,.35),0 0 34px rgba(242,169,59,.22);transform:translateY(-6px)}
+.seat.faint{animation:faint .8s ease-out}
+@keyframes faint{0%,100%{transform:translateY(0)}20%{transform:translateY(0) rotate(-2deg)}60%{transform:translateY(6px) rotate(1.5deg)}}
+.seat .glass{width:clamp(46px,3.6vw,66px);height:clamp(70px,5.6vw,100px);flex:0 0 auto}
+.seat .meta{min-width:0}
+.seat .nm{font-family:'Grenze Gotisch',serif;font-size:clamp(17px,1.7vw,28px);font-weight:600;
+  line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:9ch}
+.seat .pts{font-size:clamp(22px,2.4vw,40px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.seat .pts small{font-size:.32em;font-weight:500;letter-spacing:.22em;color:var(--dim);
+  text-transform:uppercase;display:block;margin-top:.3em}
+.seat .sip{font-size:clamp(10px,.85vw,13px);color:var(--amber);letter-spacing:.14em;
+  text-transform:uppercase;margin-top:.35em;opacity:0;transition:opacity .3s}
+.seat.thirsty .sip{opacity:1;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+
+.liquid{transition:transform .95s cubic-bezier(.34,1.25,.64,1)}
+.slosh{transform-box:view-box;transform-origin:32px 96px}
+.slosh.on{animation:slosh .95s ease-out}
+@keyframes slosh{0%{transform:rotate(0)}25%{transform:rotate(-3.5deg)}55%{transform:rotate(2.2deg)}100%{transform:rotate(0)}}
+.wave{animation:drift 3.2s linear infinite}
+.wave2{animation:drift 4.6s linear infinite reverse}
+@keyframes drift{to{transform:translateX(-40px)}}
+.bub{animation:rise 3s ease-in infinite}
+@keyframes rise{0%{transform:translateY(0);opacity:0}15%{opacity:.7}100%{transform:translateY(-62px);opacity:0}}
+
+.lobby-hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center}
+.lobby-hint h2{font-family:'Grenze Gotisch',serif;font-size:clamp(26px,3.4vw,52px);font-weight:800}
+.lobby-hint p{color:var(--dim);margin-top:.4em;font-size:clamp(13px,1.2vw,20px)}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">Eroi da bancone<small>il tavolo</small></div>
+  <div class="turn"><div class="lbl">tocca a</div><div class="who" id="who">—</div></div>
+  <div class="join">
+    <div class="code" id="code">····<span>codice tavolo</span></div>
+    <div class="link" id="link" title="collegamento"></div>
+    <div id="qr"></div>
+  </div>
+</header>
+
+<div class="stage" id="stage">
+  <svg id="board" viewBox="0 0 1200 620" aria-hidden="true"></svg>
+  <div class="dice-stage"><div class="cube" id="cube"></div></div>
+  <div class="banner" id="banner"><h2></h2><p></p></div>
+  <div class="lobby-hint" id="hint"><h2>Inquadra il codice</h2><p>Il telefono diventa la tua pedina, i tuoi dadi e il tuo boccale.</p></div>
+</div>
+
+<div class="seats" id="seats"></div>
+
+<script type="module">
+import { HEROES, hero, heroArt, heroBust } from './characters.js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, JOIN_BASE } from './config.js';
+
+// ── tabellone ──────────────────────────────────────────────────────
+const BOARD = ['taverna','mostro','tesoro','trappola','mostro','evento',
+               'taverna','mostro','tesoro','mostro','trappola','evento',
+               'taverna','mostro','tesoro','trappola','mostro','evento',
+               'taverna','mostro','tesoro','mostro','trappola','evento'];
+const TINT = {taverna:'#4E9B78', mostro:'#C4392B', tesoro:'#C98B2E',
+              trappola:'#9B5FA8', evento:'#4A8FC4'};
+
+const CX=600, CY=300, RX=430, RY=222, COAST=33;
+const posOf = i => { const a = (i/BOARD.length)*Math.PI*2 - Math.PI/2;
+  return {x: CX + Math.cos(a)*RX, y: CY + Math.sin(a)*RY}; };
+
+// ── disegno del tavolo ─────────────────────────────────────────────
+const svg = document.getElementById('board');
+const NS = 'http://www.w3.org/2000/svg';
+const el = (t,a={}) => { const n=document.createElementNS(NS,t);
+  for(const k in a) n.setAttribute(k,a[k]); return n; };
+
+function glyph(type,x,y,c){
+  const g = el('g',{transform:`translate(${x} ${y})`, fill:c, opacity:.95});
+  if(type==='taverna'){ g.append(el('rect',{x:-9,y:-9,width:14,height:18,rx:3}),
+    el('path',{d:'M6 -5 h4 a5 5 0 0 1 0 10 h-4 z'})); }
+  else if(type==='mostro'){ g.append(el('circle',{cx:0,cy:-2,r:9}),
+    el('rect',{x:-5,y:5,width:10,height:5,rx:2}),
+    el('circle',{cx:-3.4,cy:-3,r:2.4,fill:'#2E1D14'}),
+    el('circle',{cx:3.4,cy:-3,r:2.4,fill:'#2E1D14'})); }
+  else if(type==='tesoro'){ g.append(el('circle',{cx:0,cy:0,r:10}),
+    el('circle',{cx:0,cy:0,r:5,fill:'#2E1D14'})); }
+  else if(type==='trappola'){ g.append(el('path',{d:'M0 -11 L10 8 H-10 Z'}),
+    el('path',{d:'M0 -1 L4 7 H-4 Z',fill:'#2E1D14'})); }
+  else { g.append(el('path',{d:'M0 -11 L9 0 L0 11 L-9 0 Z'}),
+    el('path',{d:'M0 -5 L4 0 L0 5 L-4 0 Z',fill:'#2E1D14'})); }
+  return g;
+}
+
+// piano del tavolo
+svg.append(el('ellipse',{cx:CX,cy:CY,rx:RX+58,ry:RY+56,fill:'#241710'}));
+svg.append(el('ellipse',{cx:CX,cy:CY,rx:RX+50,ry:RY+48,fill:'#33210F',stroke:'#5A3D28','stroke-width':2}));
+svg.append(el('ellipse',{cx:CX,cy:CY,rx:RX-96,ry:RY-96,fill:'#2A1A11',stroke:'#4A3220','stroke-width':1.5}));
+svg.append(el('ellipse',{cx:CX,cy:CY,rx:RX-112,ry:RY-112,fill:'none',stroke:'#C98B2E','stroke-width':1,opacity:.28}));
+
+const tiles = BOARD.map((type,i)=>{
+  const {x,y} = posOf(i), c = TINT[type];
+  const g = el('g',{class:'tile'});
+  g.append(el('circle',{cx:x,cy:y,r:COAST,fill:'#20140E'}));
+  g.append(el('circle',{class:'tile-ring',cx:x,cy:y,r:COAST-3,fill:'none',stroke:c,'stroke-width':3,opacity:.7}));
+  g.append(glyph(type,x,y,c));
+  svg.append(g); return g;
+});
+
+const pawnLayer = el('g'); svg.append(pawnLayer);
+
+// ── bicchiere ──────────────────────────────────────────────────────
+let uid = 0;
+function makeGlass(color){
+  const id = 'g'+(uid++), W=64, H=104, top=10, bot=H-4;
+  const s = el('svg',{class:'glass', viewBox:`0 0 ${W} ${H}`});
+  const body = `M10 ${top} L54 ${top} L50 ${bot-6} Q50 ${bot} 44 ${bot} L20 ${bot} Q14 ${bot} 14 ${bot-6} Z`;
+  const defs = el('defs'); const cp = el('clipPath',{id}); cp.append(el('path',{d:body})); defs.append(cp);
+  s.append(defs);
+  s.append(el('path',{d:body,fill:'#1D1310'}));
+
+  const clip = el('g',{'clip-path':`url(#${id})`});
+  const slosh = el('g',{class:'slosh'});
+  const liquid = el('g',{class:'liquid'});
+  liquid.append(el('rect',{x:0,y:top+6,width:W,height:H,fill:color,opacity:.92}));
+  liquid.append(el('path',{class:'wave',d:`M-40 ${top+8} q10 -6 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 v20 h-140 z`,fill:color}));
+  liquid.append(el('path',{class:'wave2',d:`M-40 ${top+11} q10 -5 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 v20 h-140 z`,fill:'#FFF3D6',opacity:.5}));
+  for(let i=0;i<4;i++) liquid.append(el('circle',{class:'bub',cx:20+i*8,cy:H-12,r:1.8+i%2,
+    fill:'#FFF3D6',opacity:.5,style:`animation-delay:${i*.7}s`}));
+  slosh.append(liquid); clip.append(slosh); s.append(clip);
+  s.append(el('path',{d:body,fill:'none',stroke:'#C9B68C','stroke-width':2,opacity:.75}));
+  s.append(el('path',{d:`M18 ${top+4} L21 ${bot-12}`,stroke:'#FFF3D6','stroke-width':2,
+    opacity:.28,'stroke-linecap':'round'}));
+  return {svg:s, liquid, slosh, H};
+}
+function setLevel(g,life){ g.liquid.style.transform = `translateY(${(100-life)/100*g.H}px)`; }
+
+// ── stato ──────────────────────────────────────────────────────────
+let players = [], pawns = new Map(), seatEls = new Map(), current = 0, busy = false;
+
+function renderSeats(){
+  const box = document.getElementById('seats'); box.innerHTML=''; seatEls.clear();
+  players.forEach(p=>{
+    const h = hero(p.hero), c = h.color;
+    const d = document.createElement('div'); d.className='seat';
+    const port = document.createElement('div'); port.className='port';
+    port.innerHTML = heroBust(p.hero, 100);
+    const g = makeGlass(c);
+    const meta = document.createElement('div'); meta.className='meta';
+    meta.innerHTML = `<div class="nm"></div><div class="cls"></div>
+      <div class="pts"><span class="v">0</span><small>gloria</small></div>
+      <div class="sip">un sorso in sospeso</div>`;
+    meta.querySelector('.nm').textContent = p.name;
+    meta.querySelector('.nm').style.color = c;
+    meta.querySelector('.cls').textContent = h.name;
+    d.append(port, g.svg, meta); box.append(d);
+    seatEls.set(p.id,{root:d, glass:g, pts:meta.querySelector('.v'), meta});
+    setLevel(g,p.life);
+    meta.querySelector('.v').textContent = p.points;
+  });
+  renderPawns();
+}
+
+function renderPawns(){
+  pawnLayer.innerHTML=''; pawns.clear();
+  const byTile = {};
+  players.forEach(p=>{ (byTile[p.pos] ||= []).push(p); });
+  players.forEach(p=>{
+    const peers = byTile[p.pos], k = peers.indexOf(p), n = peers.length;
+    const {x,y} = posOf(p.pos);
+    const off = n>1 ? (k-(n-1)/2)*26 : 0;
+    const h = hero(p.hero), cid = 'tk'+p.id;
+    const g = el('g',{class:'pawn'}), hop = el('g',{class:'hopper'});
+    hop.innerHTML = `
+      <defs><clipPath id="${cid}"><circle cx="0" cy="0" r="23"/></clipPath></defs>
+      <circle class="halo" cx="0" cy="0" r="27" fill="none" stroke="${h.color}" stroke-width="3" opacity="0"/>
+      <circle cx="0" cy="0" r="24" fill="#20140E"/>
+      <g clip-path="url(#${cid})" transform="translate(-24 -22) scale(.76)">${heroArt(p.hero)}</g>
+      <circle cx="0" cy="0" r="23" fill="none" stroke="${h.color}" stroke-width="2.5"/>
+      <g class="plate">
+        <rect x="-33" y="27" width="66" height="19" rx="9.5" fill="#1D1310" stroke="${h.color}" stroke-width="1.5" opacity=".95"/>
+        <text x="0" y="40.5" text-anchor="middle" font-family="Archivo,sans-serif"
+              font-size="12.5" font-weight="700" fill="${h.color}">${p.name}</text>
+      </g>`;
+    g.append(hop);
+    g.style.transform = `translate(${x+off}px,${y}px)`;
+    pawnLayer.append(g); pawns.set(p.id,{root:g, hop});
+  });
+  spotlight();
+}
+
+function spotlight(){
+  players.forEach(p=>{
+    const t = pawns.get(p.id); if(!t) return;
+    t.root.classList.toggle('lead', p.seat===current);
+  });
+}
+
+function markTurn(){
+  players.forEach(p=>{ const s=seatEls.get(p.id); if(s) s.root.classList.toggle('active', p.seat===current); });
+  spotlight();
+  const p = players.find(x=>x.seat===current);
+  document.getElementById('who').textContent = p ? p.name : '—';
+}
+
+// ── dado ───────────────────────────────────────────────────────────
+const cube = document.getElementById('cube');
+const PIPS = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+['f1','f2','f3','f4','f5','f6'].forEach((cls,i)=>{
+  const f = document.createElement('div'); f.className='face '+cls;
+  for(let s=0;s<9;s++){ const c=document.createElement('div');
+    if(PIPS[i+1].includes(s)) c.className='pip'; f.append(c); }
+  cube.append(f);
+});
+const REST = {1:[0,0],2:[0,-90],3:[-90,0],4:[90,0],5:[0,90],6:[0,180]};
+let spins = 0;
+function rollTo(v){
+  spins += 4;
+  const [rx,ry] = REST[v];
+  cube.classList.add('on');
+  cube.style.transform = `rotateX(${rx+360*spins}deg) rotateY(${ry+360*spins}deg)`;
+}
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+
+function banner(title,text,color){
+  const b = document.getElementById('banner');
+  b.querySelector('h2').textContent = title;
+  b.querySelector('h2').style.color = color||'var(--parch)';
+  b.querySelector('p').textContent = text;
+  b.classList.remove('on'); void b.offsetWidth; b.classList.add('on');
+}
+
+// ── la sequenza di un turno ────────────────────────────────────────
+async function playTurn(t){
+  busy = true;
+  try { await runTurn(t); }
+  catch(e){ console.error('Animazione interrotta:', e); }
+  finally { busy = false; }
+}
+
+async function runTurn(t){
+  document.getElementById('hint').style.display='none';
+  const p = players.find(x=>x.id===t.player_id); if(!p) return;
+  const c = hero(p.hero).color;
+
+  rollTo(t.dice);
+  await sleep(1250);
+
+  const steps = ((t.to - t.from) + BOARD.length) % BOARD.length || BOARD.length;
+  const pawn = pawns.get(p.id);
+  for(let s=1;s<=steps;s++){
+    p.pos = (t.from + s) % BOARD.length;
+    const {x,y} = posOf(p.pos);
+    if(pawn){ pawn.root.style.transform = `translate(${x}px,${y}px)`;
+      pawn.hop.classList.remove('hop'); void pawn.hop.getBoundingClientRect(); pawn.hop.classList.add('hop'); }
+    await sleep(215);
+  }
+  cube.classList.remove('on');
+
+  tiles[t.to].classList.remove('hit'); void tiles[t.to].offsetWidth; tiles[t.to].classList.add('hit');
+  await sleep(320);
+
+  banner(t.outcome.title, t.outcome.text, t.outcome.won ? c : 'var(--blood)');
+
+  const s = seatEls.get(p.id);
+  p.life = t.life_after; p.points = t.points_after;
+  if(s){
+    setLevel(s.glass, p.life);
+    if(t.d_life < 0){ s.glass.slosh.classList.remove('on'); void s.glass.slosh.offsetWidth;
+      s.glass.slosh.classList.add('on'); }
+    s.pts.textContent = p.points;
+    s.root.classList.toggle('thirsty', t.sips>0);
+    if(t.fainted){ s.root.classList.remove('faint'); void s.root.offsetWidth; s.root.classList.add('faint'); }
+  }
+  if(t.fainted){ p.pos = 0; renderPawns(); }
+
+  await sleep(1500);
+  current = t.next_seat; markTurn();
+  if(t.winner){
+    banner(p.name + ' regge il tavolo', p.points + ' punti gloria. Ultimo giro, offre lui.', c);
+  }
+}
+
+// ── QR ─────────────────────────────────────────────────────────────
+async function showCode(code){
+  document.getElementById('code').innerHTML = code + '<span>codice tavolo</span>';
+  const url = JOIN_BASE + '?c=' + code;
+  const q = document.getElementById('qr');
+  try {
+    const { default: qrcode } = await import('https://esm.sh/qrcode-generator@1.4.4');
+    const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
+    q.innerHTML = qr.createSvgTag({cellSize:4, margin:0, scalable:true});
+  } catch(e){
+    // niente rete per la libreria: l'indirizzo si digita a mano
+    console.warn('QR non disponibile. Indirizzo per entrare:', url, e);
+    q.style.background = 'none'; q.style.padding = '0';
+    q.innerHTML = '<span style="font-size:10px;line-height:1.25;color:var(--dim);'
+      + 'text-align:center;word-break:break-all">' + url.replace(/^https?:\/\//,'') + '</span>';
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  MODALITÀ REALE (Supabase) oppure DIMOSTRATIVA
+// ══════════════════════════════════════════════════════════════════
+if(SUPABASE_URL && SUPABASE_ANON_KEY){
+  const hint = document.getElementById('hint');
+  const problem = (titolo, dettaglio, cosa) => {
+    hint.style.display = '';
+    hint.innerHTML = `<h2 style="color:var(--blood)">${titolo}</h2>
+      <p>${cosa}</p>
+      <p style="font-family:ui-monospace,monospace;font-size:13px;opacity:.7;margin-top:.8em">${dettaglio}</p>`;
+    console.error(titolo, dettaglio);
+  };
+
+  let sb;
+  try {
+    const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2');
+    sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  } catch(e){
+    problem('Libreria non caricata', e.message,
+      'Il browser non è riuscito a scaricare supabase-js. Controlla la connessione.');
+    throw e;
+  }
+
+  const { error: authErr } = await sb.auth.signInAnonymously();
+  if(authErr){
+    problem('Accesso anonimo non attivo', authErr.message,
+      'Su Supabase apri Authentication → Providers e attiva "Anonymous sign-ins".');
+    throw authErr;
+  }
+
+  let code = new URLSearchParams(location.search).get('c') || localStorage.getItem('tv_code');
+  let room = null;
+
+  if(code){
+    const { data } = await sb.from('rooms').select('*').eq('code', code).maybeSingle();
+    room = data;                       // il tavolo salvato potrebbe non esistere più
+    if(!room){ localStorage.removeItem('tv_code'); code = null; }
+  }
+
+  if(!code){
+    const { data, error } = await sb.rpc('create_room');
+    if(error){
+      problem('Le funzioni non sono nel database', error.message,
+        'Rilancia schema.sql nell\'SQL Editor di Supabase e controlla che arrivi in fondo senza errori.');
+      throw error;
+    }
+    code = data.code;
+    const { data: r2 } = await sb.from('rooms').select('*').eq('code', code).single();
+    room = r2;
+  }
+
+  localStorage.setItem('tv_code', code);
+  showCode(code);
+  hint.style.display = '';
+  current = room.current_seat;
+
+  const queue = [];
+  let lastEventId = 0, chan = null, reconnecting = false;
+
+  // Fotografia completa: si usa quando abbiamo perso troppi turni per animarli.
+  async function snapshot(){
+    const { data: r }  = await sb.from('rooms').select('*').eq('id',room.id).maybeSingle();
+    const { data: ps } = await sb.from('players').select('*').eq('room_id',room.id).order('seat');
+    if(ps) players = ps;
+    if(r)  current = r.current_seat;
+    renderSeats(); markTurn();
+  }
+
+  function apply(e){
+    if(e.type==='turn')         queue.push(e.payload);
+    else if(e.type==='joined')  snapshot();
+    else if(e.type==='started'){ document.getElementById('hint').style.display='none';
+                                 banner('Si comincia','Boccali pieni, dadi in mano.','var(--amber)'); }
+    else if(e.type==='drank')   banner(e.payload.name+' ha bevuto','Il boccale non mente.',
+                                       hero(e.payload.hero).color);
+  }
+
+  // Recupera tutto quello che è successo mentre eravamo scollegati.
+  async function catchUp(){
+    const { data: evs } = await sb.from('events').select('*')
+      .eq('room_id', room.id).gt('id', lastEventId).order('id').limit(60);
+    if(!evs || !evs.length) return;
+    lastEventId = evs[evs.length-1].id;
+    const turns = evs.filter(e=>e.type==='turn');
+    if(turns.length > 2){
+      queue.length = 0;                    // troppi da animare: riallineo e riparto
+      await snapshot();
+      banner('Tavolo riallineato', turns.length + ' turni recuperati.', 'var(--dim)');
+      return;
+    }
+    evs.forEach(apply);
+  }
+
+  function setLive(on){
+    document.getElementById('link').classList.toggle('down', !on);
+  }
+
+  function connect(){
+    chan = sb.channel('room:'+code)
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'events',
+           filter:`room_id=eq.${room.id}`},
+          ({new:e})=>{ lastEventId = Math.max(lastEventId, e.id); apply(e); })
+      .subscribe(status=>{
+        if(status === 'SUBSCRIBED'){ reconnecting = false; setLive(true); catchUp(); return; }
+        if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)){
+          setLive(false);
+          if(reconnecting) return;
+          reconnecting = true;
+          setTimeout(()=>{ try{ sb.removeChannel(chan); }catch(_){} connect(); }, 2500);
+        }
+      });
+  }
+
+  const { data: last } = await sb.from('events').select('id')
+    .eq('room_id',room.id).order('id',{ascending:false}).limit(1).maybeSingle();
+  lastEventId = last?.id || 0;
+
+  await snapshot();
+  connect();
+
+  setInterval(async ()=>{ if(!busy && queue.length) await playTurn(queue.shift()); }, 120);
+  // rete di sicurezza: se il canale muore in silenzio, ce ne accorgiamo comunque
+  setInterval(()=>{ if(!busy && !queue.length) catchUp(); }, 8000);
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) catchUp(); });
+
+} else {
+  // ── dimostrazione locale ────────────────────────────────────────
+  showCode('DEMO');
+  players = [
+    {id:'1',name:'Gilda',  hero:'barbaro',  seat:0, life:100, pos:0, points:0},
+    {id:'2',name:'Orso',   hero:'nano',     seat:1, life:100, pos:0, points:0},
+    {id:'3',name:'Vipera', hero:'ladro',    seat:2, life:100, pos:0, points:0},
+    {id:'4',name:'Mirtilla',hero:'maga',    seat:3, life:100, pos:0, points:0},
+  ];
+  renderSeats(); markTurn();
+  document.getElementById('hint').querySelector('h2').textContent = 'Partita di prova';
+  document.getElementById('hint').querySelector('p').textContent = 'Nessun database collegato: il tavolo gioca da solo.';
+
+  const OUT = {
+    mostro:[[true,'Mostro abbattuto','Due punti gloria. Il boccale resta pieno.',0,2,0],
+            [false,'Le prendi di santa ragione','Un sorso. Adesso.',-20,0,1]],
+    tesoro:[[true,'Bottino','Tre punti gloria.',0,3,0]],
+    trappola:[[false,'Trappola','Un sorso, e sta zitto.',-20,0,1]],
+    taverna:[[true,'Giro di rabbocco',"L'oste ti riempie il boccale.",40,0,0]],
+    evento:[[true,'Il bardo canta di te','Due punti gloria.',0,2,0],
+            [false,'Brindisi obbligatorio','Due sorsi. Le regole sono regole.',-40,0,2],
+            [false,'Ti hanno derubato','Due punti gloria in meno.',0,-2,0],
+            [true,'Sconosciuto generoso','Un punto e un dito di birra.',20,1,0]]
+  };
+  const pick = a => a[Math.floor(Math.random()*a.length)];
+
+  (async function loop(){
+    await sleep(1400);
+    while(true){
+      const p = players.find(x=>x.seat===current);
+      const dice = 1 + Math.floor(Math.random()*6);
+      const from = p.pos, to = (from+dice)%BOARD.length, lap = from+dice >= BOARD.length;
+      const tile = BOARD[to];
+      const [won,title,text,dl,dp,sips] = pick(OUT[tile]);
+      let life = Math.max(0, Math.min(100, p.life + dl));
+      let points = Math.max(0, p.points + dp + (lap?1:0));
+      let fainted = false;
+      if(life <= 0){ fainted = true; life = 60; points = Math.max(0,points-3); }
+      const next = (current+1) % players.length;
+      await playTurn({player_id:p.id, dice, from, to, tile,
+        outcome:{title,text,won}, sips, d_life:dl, life_after:life, points_after:points,
+        fainted, next_seat:next, winner: points>=20 ? p.id : null});
+      if(points>=20) break;
+      await sleep(700);
+    }
+  })();
+}
+</script>
+</body>
+</html>
