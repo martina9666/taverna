@@ -349,16 +349,19 @@ const TILE = {
 };
 const TARGET = 20;
 
+let THEME = theme('taverna');
+
 // il nome della carta lo decide il tema; effetti e forza restano al server
 function cardName(tile, card){
   const d = THEME.deck?.[tile];
   return (d && card?.i != null && d[card.i]) || card?.n || '';
 }
 
-// il tema è solo dati: cambia palette e nomi, il gioco resta lo stesso
-let THEME = applyTheme('taverna', TINT, TILE);
+// il tema è solo dati: cambia palette, simboli e nomi; il gioco resta lo stesso
+applyTheme('taverna', TINT, TILE);
 function useTheme(id){
-  THEME = applyTheme(id, TINT, TILE);
+  THEME = theme(id);
+  applyTheme(id, TINT, TILE);
   document.querySelector('.brand').innerHTML =
     THEME.name + '<small>' + THEME.tagline + '</small>';
   if(typeof drawBoard === 'function') drawBoard();
@@ -391,50 +394,186 @@ const NS = 'http://www.w3.org/2000/svg';
 const el = (t,a={}) => { const n=document.createElementNS(NS,t);
   for(const k in a) n.setAttribute(k,a[k]); return n; };
 
-// ── le icone di gioco, disegnate in uno spazio centrato in 0,0 ──────
+// ── quattro famiglie di simboli: è questo che cambia faccia al gioco ─
 const DARK = '#1C1109';
-function glyph(type, c){
-  if(type==='taverna') return `
-    <path d="M-10 -7 h15 a2 2 0 0 1 2 2 v14 a3 3 0 0 1 -3 3 h-13 a3 3 0 0 1 -3 -3 v-14 a2 2 0 0 1 2 -2z" fill="${c}"/>
-    <path d="M7 -3 h3 a5.5 5.5 0 0 1 0 11 h-3z" fill="none" stroke="${c}" stroke-width="2.6"/>
-    <path d="M-11 -7 q3 -5 7 -2 q4 -4 8 -1 q3 -2 6 1 q-2 3 -10 3 q-8 0 -11 -1z" fill="#FFF3D6"/>
-    <path d="M-4 -3 v13 M1 -3 v13" stroke="${DARK}" stroke-width="1.2" opacity=".45"/>`;
+const rnd = (()=>{ let x = 20260830;
+  return ()=> (x = (x*1103515245 + 12345) & 0x7fffffff) / 0x7fffffff; })();
 
-  if(type==='mostro') return `
-    <path d="M-8 -6 q-7 -2 -8 -9 q7 1 9 8z" fill="#E8DCC0"/>
-    <path d="M8 -6 q7 -2 8 -9 q-7 1 -9 8z" fill="#E8DCC0"/>
+const FAMILIES = {
+
+// taverna, locande, dungeon di pietra
+fantasy: {
+  taverna: c => `
+    <path d="M-10 -7 h15 a2 2 0 0 1 2 2 v14 a3 3 0 0 1 -3 3 h-13 a3 3 0 0 1 -3 -3 v-14 a2 2 0 0 1 2 -2z" fill="${c}"/>
+    <path d="M7 -3 h3 a5.5 5.5 0 0 1 0 11 h-3" fill="none" stroke="${c}" stroke-width="2.6"/>
+    <path d="M-11 -7 q3 -5 7 -2 q4 -4 8 -1 q3 -2 6 1 q-2 3 -10 3 q-8 0 -11 -1z" fill="#FFF3D6"/>`,
+  mostro: c => `
+    <path d="M-8 -6 q-7 -2 -8 -9 q7 1 9 8z M8 -6 q7 -2 8 -9 q-7 1 -9 8z" fill="#E8DCC0"/>
     <path d="M-9 -4 a9 9 0 0 1 18 0 v4 a6 6 0 0 1 -3 5 v3 h-12 v-3 a6 6 0 0 1 -3 -5z" fill="${c}"/>
     <ellipse cx="-3.6" cy="-2" rx="2.6" ry="3" fill="${DARK}"/>
     <ellipse cx="3.6" cy="-2" rx="2.6" ry="3" fill="${DARK}"/>
-    <path d="M0 2 l2 3 h-4z" fill="${DARK}"/>
-    <path d="M-4 9 v3 M0 9 v3 M4 9 v3" stroke="${DARK}" stroke-width="1.4"/>`;
-
-  if(type==='tesoro') return `
+    <path d="M-4 9 v3 M0 9 v3 M4 9 v3" stroke="${DARK}" stroke-width="1.4"/>`,
+  tesoro: c => `
     <path d="M-11 -1 a11 8 0 0 1 22 0z" fill="${c}"/>
     <rect x="-11" y="-1" width="22" height="11" rx="1.5" fill="${c}"/>
-    <path d="M-11 -1 h22" stroke="${DARK}" stroke-width="1.4" opacity=".6"/>
     <rect x="-2.5" y="-4" width="5" height="8" rx="1.5" fill="${DARK}"/>
-    <circle cx="0" cy="0" r="1.3" fill="${c}"/>
-    <circle cx="-13" cy="9" r="3" fill="${c}" opacity=".85"/>
-    <circle cx="13" cy="9" r="3" fill="${c}" opacity=".85"/>`;
-
-  if(type==='trappola') return `
-    <path d="M-12 6 q12 -13 24 0" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="-13" cy="9" r="3" fill="${c}"/><circle cx="13" cy="9" r="3" fill="${c}"/>`,
+  trappola: c => `
+    <path d="M-12 6 q12 -13 24 0 M-12 8 q12 6 24 0" fill="none" stroke="${c}"
+          stroke-width="2.6" stroke-linecap="round"/>
     <path d="M-9 3 l1.5 4 M-4.5 0 l1 4.5 M0 -1 l0 5 M4.5 0 l-1 4.5 M9 3 l-1.5 4"
           stroke="${c}" stroke-width="2" stroke-linecap="round"/>
-    <path d="M-12 8 q12 6 24 0" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round"/>
-    <circle cx="0" cy="-6" r="3" fill="${DARK}" stroke="${c}" stroke-width="1.6"/>`;
-
-  return `
+    <circle cx="0" cy="-6" r="3" fill="${DARK}" stroke="${c}" stroke-width="1.6"/>`,
+  evento: c => `
     <rect x="-9" y="-9" width="18" height="18" fill="${c}"/>
     <rect x="-12" y="-12" width="24" height="4.5" rx="2.2" fill="${c}"/>
     <rect x="-12" y="7.5" width="24" height="4.5" rx="2.2" fill="${c}"/>
-    <path d="M-5 -4 h10 M-5 0 h10 M-5 4 h7" stroke="${DARK}" stroke-width="1.4" opacity=".65"/>`;
+    <path d="M-5 -4 h10 M-5 0 h10 M-5 4 h7" stroke="${DARK}" stroke-width="1.4"/>`,
+},
+
+// collegi di magia, fate, incantesimi
+arcano: {
+  taverna: c => `
+    <path d="M-11 -2 h22 a11 11 0 0 1 -22 0z" fill="${c}"/>
+    <path d="M-13 -2 h26" stroke="${c}" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M-6 -6 q2 -5 -1 -8 M0 -7 q2 -5 -1 -8 M6 -6 q2 -5 -1 -8"
+          fill="none" stroke="#FFF3D6" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M-7 9 l-2 4 M7 9 l2 4" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>`,
+  mostro: c => `
+    <path d="M0 -12 q13 3 13 14 q0 8 -6 11 h-14 q-6 -3 -6 -11 q0 -11 13 -14z" fill="${c}"/>
+    <path d="M-13 -4 q-6 -6 -4 -12 q7 3 8 10z M13 -4 q6 -6 4 -12 q-7 3 -8 10z" fill="${c}"/>
+    <ellipse cx="-4.5" cy="0" rx="3.4" ry="4" fill="#FFF3D6"/>
+    <ellipse cx="4.5" cy="0" rx="3.4" ry="4" fill="#FFF3D6"/>
+    <circle cx="-4.5" cy="0" r="1.7" fill="${DARK}"/><circle cx="4.5" cy="0" r="1.7" fill="${DARK}"/>
+    <path d="M-6 8 q6 5 12 0" stroke="${DARK}" stroke-width="2" fill="none" stroke-linecap="round"/>`,
+  tesoro: c => `
+    <path d="M-11 -11 h18 a4 4 0 0 1 4 4 v18 h-18 a4 4 0 0 1 -4 -4z" fill="${c}"/>
+    <path d="M-11 -11 v22 a4 4 0 0 0 4 4" fill="none" stroke="${DARK}" stroke-width="2"/>
+    <path d="M0 -4 l2.6 5.4 5.4 0.8 -4 3.8 1 5.4 -5-2.8 -5 2.8 1-5.4 -4-3.8 5.4-0.8z"
+          fill="#FFF3D6"/>`,
+  trappola: c => `
+    <path d="M-6 -12 h12 v5 l-4 5 v9 a4 4 0 0 1 -4 4 a4 4 0 0 1 -4 -4 v-9 l-4 -5z" fill="${c}"/>
+    <path d="M-4 2 h8 v7 a4 4 0 0 1 -8 0z" fill="${DARK}"/>
+    <path d="M-11 8 q-3 5 0 7 M11 8 q3 5 0 7" stroke="${c}" stroke-width="2"
+          fill="none" stroke-linecap="round"/>`,
+  evento: c => `
+    <path d="M0 -13 l3.4 8.6 8.6 3.4 -8.6 3.4 -3.4 8.6 -3.4-8.6 -8.6-3.4 8.6-3.4z" fill="${c}"/>
+    <circle cx="-10" cy="-9" r="2.2" fill="${c}"/><circle cx="11" cy="9" r="2.6" fill="${c}"/>`,
+},
+
+// stelle, astronavi, circuiti
+spazio: {
+  taverna: c => `
+    <rect x="-9" y="-10" width="18" height="20" rx="4" fill="${c}"/>
+    <rect x="-5" y="-13" width="10" height="4" rx="2" fill="${c}"/>
+    <path d="M-4 -4 h8 M-4 1 h8 M-4 6 h5" stroke="${DARK}" stroke-width="1.8"/>
+    <path d="M11 -4 h4 a4 4 0 0 1 0 9 h-4" fill="none" stroke="${c}" stroke-width="2.2"/>`,
+  mostro: c => `
+    <path d="M-13 -2 a13 10 0 0 1 26 0 v4 a13 8 0 0 1 -26 0z" fill="${c}"/>
+    <circle cx="0" cy="0" r="6" fill="${DARK}"/>
+    <circle cx="0" cy="0" r="3" fill="#FF6B6B"/>
+    <path d="M-13 0 l-5 -7 M13 0 l5 -7" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M-7 9 l-3 5 M7 9 l3 5" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/>`,
+  tesoro: c => `
+    <path d="M0 -13 l9 7 -4 15 h-10 l-4 -15z" fill="${c}"/>
+    <path d="M0 -13 l-4 22 M0 -13 l4 22 M-9 -6 h18" stroke="${DARK}" stroke-width="1.6"/>`,
+  trappola: c => `
+    <circle cx="0" cy="0" r="9" fill="${c}"/>
+    <circle cx="0" cy="0" r="4" fill="${DARK}"/>
+    <path d="M0 -9 v-5 M0 9 v5 M-9 0 h-5 M9 0 h5 M-6.4 -6.4 l-3.6 -3.6
+             M6.4 -6.4 l3.6 -3.6 M-6.4 6.4 l-3.6 3.6 M6.4 6.4 l3.6 3.6"
+          stroke="${c}" stroke-width="2.6" stroke-linecap="round"/>`,
+  evento: c => `
+    <path d="M0 12 v-18" stroke="${c}" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M-6 12 h12" stroke="${c}" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M-6 -6 a9 9 0 0 1 12 0 M-11 -11 a17 17 0 0 1 22 0"
+          fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>`,
+},
+
+// creature, boschi, fondali
+natura: {
+  taverna: c => `
+    <path d="M0 12 q-12 -6 -12 -16 a12 12 0 0 1 24 0 q0 10 -12 16z" fill="${c}"/>
+    <path d="M-5 -5 h10 M0 -10 v10" stroke="#FFF3D6" stroke-width="3" stroke-linecap="round"/>`,
+  mostro: c => `
+    <ellipse cx="0" cy="5" rx="10" ry="8" fill="${c}"/>
+    <ellipse cx="-9" cy="-6" rx="4.5" ry="5.5" fill="${c}"/>
+    <ellipse cx="-3" cy="-10" rx="4" ry="5" fill="${c}"/>
+    <ellipse cx="3.5" cy="-10" rx="4" ry="5" fill="${c}"/>
+    <ellipse cx="9.5" cy="-6" rx="4.5" ry="5.5" fill="${c}"/>
+    <path d="M-5 3 l2 5 M0 2 l0 6 M5 3 l-2 5" stroke="${DARK}" stroke-width="1.6"/>`,
+  tesoro: c => `
+    <circle cx="0" cy="0" r="11" fill="${c}"/>
+    <path d="M-11 0 h22" stroke="${DARK}" stroke-width="2.4"/>
+    <circle cx="0" cy="0" r="4" fill="#FFF3D6" stroke="${DARK}" stroke-width="1.6"/>`,
+  trappola: c => `
+    <path d="M-11 12 q-1 -16 3 -22 q3 8 2 22z M-3 12 q-1 -18 2 -24 q4 8 3 24z
+             M6 12 q0 -15 4 -20 q2 8 1 20z" fill="${c}"/>
+    <path d="M-13 12 h26" stroke="${DARK}" stroke-width="2"/>`,
+  evento: c => `
+    <path d="M-11 -5 h16 v-4 l7 6.5 -7 6.5 v-4 h-16z" fill="${c}"/>
+    <path d="M11 8 h-16 v4 l-7 -6.5 7 -6.5 v4 h16z" fill="${c}" opacity=".8"/>`,
+},
+};
+
+const glyph = (type, c) => (FAMILIES[THEME.icons] || FAMILIES.fantasy)[type](c);
+
+// ── il centro del tabellone: uno stemma diverso per ogni famiglia ────
+const EMBLEMS = {
+  fantasy: (x,y) => `
+    <circle cx="${x}" cy="${y}" r="78"/>
+    <path d="M${x-56} ${y-42} L${x+56} ${y+42} M${x+56} ${y-42} L${x-56} ${y+42}"/>
+    <path d="M${x-24} ${y-26} h42 a5 5 0 0 1 5 5 v42 a7 7 0 0 1 -7 7 h-38
+             a7 7 0 0 1 -7 -7 v-42 a5 5 0 0 1 5 -5z"/>`,
+  arcano: (x,y) => `
+    <circle cx="${x}" cy="${y}" r="80"/><circle cx="${x}" cy="${y}" r="58"/>
+    <path d="M${x} ${y-58} L${x+55} ${y+29} L${x-55} ${y+29} Z"/>
+    <path d="M${x} ${y+58} L${x+55} ${y-29} L${x-55} ${y-29} Z"/>
+    <circle cx="${x}" cy="${y}" r="18"/>`,
+  spazio: (x,y) => `
+    <ellipse cx="${x}" cy="${y}" rx="80" ry="30"/>
+    <ellipse cx="${x}" cy="${y}" rx="30" ry="80"/>
+    <circle cx="${x}" cy="${y}" r="34"/>
+    <path d="M${x-80} ${y} h160 M${x} ${y-80} v160"/>`,
+  natura: (x,y) => `
+    <circle cx="${x}" cy="${y}" r="76"/>
+    <path d="M${x} ${y-70} q34 30 0 70 q-34 -40 0 -70z"/>
+    <path d="M${x-70} ${y} q30 -34 70 0 q-40 34 -70 0z"/>
+    <circle cx="${x}" cy="${y}" r="16"/>`,
+};
+
+// ── e il fondo del campo centrale ───────────────────────────────────
+function field(){
+  const x0 = DEEP, w = S - DEEP*2, out = [];
+  const f = THEME.icons;
+  if(f === 'fantasy'){
+    for(let y = x0; y < x0+w; y += 38)
+      out.push(`<rect x="${x0}" y="${y}" width="${w}" height="38"
+        fill="${(y/38|0)%2 ? 'rgba(255,255,255,.018)' : 'transparent'}"/>
+        <path d="M${x0} ${y} h${w}" stroke="var(--ink)" stroke-width="1.4" opacity=".55"/>`);
+  } else if(f === 'spazio'){
+    for(let k=0;k<70;k++){
+      const sx = x0 + rnd()*w, sy = x0 + rnd()*w, r = .7 + rnd()*1.8;
+      out.push(`<circle cx="${sx}" cy="${sy}" r="${r}" fill="var(--parch)"
+        opacity="${.2 + rnd()*.55}"/>`);
+    }
+  } else if(f === 'arcano'){
+    for(let k=0;k<7;k++){
+      const cx = x0 + rnd()*w, cy = x0 + rnd()*w, r = 22 + rnd()*46;
+      out.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none"
+        stroke="var(--parch)" stroke-width="1" opacity=".07"/>`);
+    }
+  } else {
+    for(let k=0;k<11;k++){
+      const cx = x0 + rnd()*w, cy = x0 + rnd()*w, r = 26 + rnd()*54;
+      out.push(`<ellipse cx="${cx}" cy="${cy}" rx="${r}" ry="${r*.62}"
+        fill="var(--parch)" opacity=".035"/>`);
+    }
+  }
+  return out.join('');
 }
 
 // ── il piano: cornice esterna, campo centrale, angoli illuminati ────
-const rnd = (()=>{ let x = 20260830;
-  return ()=> (x = (x*1103515245 + 12345) & 0x7fffffff) / 0x7fffffff; })();
 
 let torches = '';
 [[DEEP/2,DEEP/2],[S-DEEP/2,DEEP/2],[DEEP/2,S-DEEP/2],[S-DEEP/2,S-DEEP/2]]
@@ -463,17 +602,15 @@ svg.innerHTML = `
         fill="var(--felt)"/>
   <rect x="${DEEP}" y="${DEEP}" width="${S-DEEP*2}" height="${S-DEEP*2}"
         fill="url(#grid)"/>
+  ${field()}
   ${torches}
   <rect x="${DEEP}" y="${DEEP}" width="${S-DEEP*2}" height="${S-DEEP*2}"
         fill="none" stroke="var(--ink)" stroke-width="3"/>
   <rect x="2" y="2" width="${S-4}" height="${S-4}" rx="9" fill="none"
         stroke="var(--ink)" stroke-width="4"/>
 
-  <g opacity=".12" fill="none" stroke="var(--parch)" stroke-width="3" stroke-linecap="round">
-    <circle cx="${CX}" cy="${CY}" r="78"/>
-    <path d="M${CX-56} ${CY-42} L${CX+56} ${CY+42} M${CX+56} ${CY-42} L${CX-56} ${CY+42}"/>
-    <path d="M${CX-24} ${CY-26} h42 a5 5 0 0 1 5 5 v42 a7 7 0 0 1 -7 7 h-38 a7 7 0 0 1 -7 -7
-             v-42 a5 5 0 0 1 5 -5z"/>
+  <g opacity=".14" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round">
+    ${(EMBLEMS[THEME.icons] || EMBLEMS.fantasy)(CX, CY)}
   </g>`;
 
 // ogni casella è un riquadro con la fascia colorata verso l'esterno,
@@ -545,7 +682,7 @@ const fx = (kind, n) => {
 };
 
 const glyphSvg = type =>
-  `<svg viewBox="-16 -16 32 32">${glyph(type, TINT[type])}</svg>`;
+  `<svg viewBox="-17 -17 34 34">${glyph(type, TINT[type])}</svg>`;
 
 // ── bicchiere ──────────────────────────────────────────────────────
 let uid = 0;
