@@ -19,8 +19,7 @@ html,body{height:100%}
 body{
   background:var(--night);
   background-image:
-    repeating-linear-gradient(90deg, rgba(0,0,0,.22) 0 2px, transparent 2px 118px),
-    repeating-linear-gradient(0deg, rgba(255,240,210,.018) 0 1px, transparent 1px 7px);
+    repeating-linear-gradient(90deg, rgba(0,0,0,.14) 0 2px, transparent 2px 140px);
   color:var(--parch);
   font-family:Archivo,system-ui,sans-serif;
   overflow:hidden;
@@ -62,7 +61,11 @@ header{display:flex;align-items:center;justify-content:space-between;gap:2rem;fl
   padding-bottom:1.6vh;perspective:1700px;perspective-origin:50% 42%}
 /* --tilt a 0deg per tornare al tavolo visto dall'alto */
 .table3d{--tilt:42deg;position:relative;height:100%;aspect-ratio:1200/620;max-width:100%;
-  transform:rotateX(var(--tilt));transform-style:preserve-3d}
+  transform:rotateX(var(--tilt));transform-style:preserve-3d;
+  transition:filter .45s ease, transform .45s ease}
+.stage.reveal .table3d{filter:brightness(.28) saturate(.5)}
+.stage.reveal .legend{opacity:0}
+.legend{transition:opacity .35s}
 .table3d svg{width:100%;height:100%;display:block}
 .pawns{position:absolute;inset:0;transform-style:preserve-3d;pointer-events:none}
 .tok{position:absolute;transform-origin:50% 100%;
@@ -100,29 +103,42 @@ header{display:flex;align-items:center;justify-content:space-between;gap:2rem;fl
   min-height:44px;opacity:0;transition:opacity .4s}
 .a-who.on{opacity:1}
 .a-who svg{width:38px;height:38px}
-.a-who b{font-family:'Grenze Gotisch',serif;font-size:clamp(19px,1.9vw,30px);font-weight:600}
+.a-who b{font-family:'Grenze Gotisch',serif;font-size:clamp(21px,2.1vw,34px);font-weight:600;
+  text-shadow:0 2px 10px rgba(0,0,0,.9)}
 .a-slot{position:relative;height:clamp(104px,10vw,150px);perspective:900px;
   display:grid;place-items:center}
-.a-card{position:absolute;opacity:0;transform:scale(.8);padding:1.1vh 1.6vw;border-radius:8px;
-  background:linear-gradient(180deg,rgba(45,29,18,.94),rgba(28,17,10,.94));
-  border:1px solid var(--rim);box-shadow:0 8px 26px rgba(0,0,0,.6);transition:opacity .3s,transform .35s cubic-bezier(.2,1.5,.4,1)}
+.a-card{position:absolute;opacity:0;transform:scale(.86) translateY(10px);
+  transition:opacity .28s, transform .34s cubic-bezier(.2,1.5,.4,1);
+  width:clamp(300px,30vw,440px);padding:clamp(14px,1.5vw,24px);border-radius:6px;
+  background:linear-gradient(180deg,#F3E4C0,#DCC79B);color:#241609;
+  border:3px solid #2A1A10;
+  box-shadow:0 0 0 2px #B79A63, 0 18px 50px rgba(0,0,0,.75)}
 .a-card.on{opacity:1;transform:none}
-.a-card .band{display:inline-block;font-size:clamp(9px,.78vw,12px);letter-spacing:.22em;
-  text-transform:uppercase;color:#1A1008;font-weight:700;padding:2px 12px;border-radius:3px;
-  margin-bottom:.4em}
-.a-card .forza{position:absolute;left:-14px;top:-14px;width:clamp(30px,2.8vw,42px);
-  height:clamp(30px,2.8vw,42px);border-radius:50%;background:#C4392B;color:#FFF3D6;
-  font-family:'Grenze Gotisch',serif;font-weight:800;font-size:clamp(17px,1.7vw,26px);
-  display:grid;place-items:center;border:2px solid #2A1A10;box-shadow:0 3px 8px rgba(0,0,0,.6)}
-.a-card .lines{display:flex;flex-direction:column;gap:.15em;margin-top:.45em;
-  font-size:clamp(11px,.95vw,15px);color:var(--dim)}
-.a-card .lines b{color:var(--parch);font-weight:500}
-.a-card .cap{font-family:'Grenze Gotisch',serif;font-size:clamp(21px,2.1vw,34px);
-  font-weight:800;line-height:1.05;margin-top:.15em}
-.a-card .sub{font-size:clamp(12px,1.05vw,17px);color:var(--dim);margin-top:.15em}
-.a-card svg{width:clamp(34px,3.2vw,48px);height:clamp(34px,3.2vw,48px)}
-.a-num{min-height:38px;opacity:0;transition:opacity .3s;
-  font-size:clamp(12px,1.05vw,16px);letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.a-card::after{content:'';position:absolute;inset:6px;border:1px solid rgba(42,26,16,.28);
+  border-radius:3px;pointer-events:none}
+.a-card .band{display:block;font-size:clamp(11px,.95vw,15px);letter-spacing:.26em;
+  text-transform:uppercase;color:#F3E4C0;font-weight:700;padding:5px 12px;
+  margin:calc(-1 * clamp(14px,1.5vw,24px)) calc(-1 * clamp(14px,1.5vw,24px)) .55em;
+  border-radius:3px 3px 0 0}
+.a-card .forza{position:absolute;left:-20px;top:-20px;width:clamp(44px,4vw,62px);
+  height:clamp(44px,4vw,62px);border-radius:50%;background:#C4392B;color:#FFF3D6;
+  font-family:'Grenze Gotisch',serif;font-weight:800;font-size:clamp(24px,2.4vw,38px);
+  display:grid;place-items:center;border:3px solid #2A1A10;
+  box-shadow:0 4px 14px rgba(0,0,0,.7)}
+.a-card .lines{display:flex;justify-content:center;gap:.5em;margin-top:.7em;flex-wrap:wrap}
+.fx{display:inline-flex;align-items:center;gap:.35em;padding:5px 12px;border-radius:999px;
+  font-size:clamp(14px,1.25vw,21px);font-weight:700;font-variant-numeric:tabular-nums;
+  border:2px solid currentColor}
+.fx svg{width:1.15em;height:1.15em;flex:0 0 auto}
+.fx.good{color:#1F5F35;background:rgba(31,95,53,.13)}
+.fx.bad{color:#8E2018;background:rgba(142,32,24,.13)}
+.a-card .cap{font-family:'Grenze Gotisch',serif;font-size:clamp(26px,2.6vw,44px);
+  font-weight:800;line-height:1.02;margin-top:.1em;color:#241609}
+.a-card .sub{font-size:clamp(14px,1.2vw,20px);color:#5A4326;margin-top:.2em}
+.a-card > svg{width:clamp(46px,4.4vw,68px);height:clamp(46px,4.4vw,68px);display:block;margin:0 auto}
+.a-num{min-height:44px;opacity:0;transition:opacity .3s;margin-top:.5em;
+  font-size:clamp(13px,1.15vw,19px);letter-spacing:.16em;text-transform:uppercase;
+  color:var(--parch);text-shadow:0 2px 8px rgba(0,0,0,.9)}
 .a-num.on{opacity:1}
 .a-num b{font-family:'Grenze Gotisch',serif;font-size:clamp(24px,2.4vw,38px);
   font-weight:800;letter-spacing:0;vertical-align:-.12em}
@@ -159,8 +175,10 @@ header{display:flex;align-items:center;justify-content:space-between;gap:2rem;fl
   12%{opacity:1;transform:translate(-50%,0) scale(1)}
   80%{opacity:1;transform:translate(-50%,0) scale(1)}
   100%{opacity:0;transform:translate(-50%,-14px) scale(1)}}
-.banner h2{font-family:'Grenze Gotisch',serif;font-size:clamp(30px,4vw,60px);font-weight:800;line-height:1.05}
-.banner p{font-size:clamp(14px,1.4vw,24px);color:var(--dim);margin-top:.3em}
+.banner h2{font-family:'Grenze Gotisch',serif;font-size:clamp(30px,4vw,60px);font-weight:800;
+  line-height:1.05;text-shadow:0 3px 14px rgba(0,0,0,.95)}
+.banner p{font-size:clamp(15px,1.5vw,25px);color:var(--parch);opacity:.8;margin-top:.3em;
+  text-shadow:0 2px 10px rgba(0,0,0,.95)}
 
 /* ---------- giocatori ---------- */
 .seats{flex:0 0 auto;display:flex;gap:1.2vw;justify-content:center;align-items:flex-end;padding-top:1vh}
@@ -445,6 +463,23 @@ document.getElementById('legend').innerHTML = Object.entries(TILE)
   .map(([k,v])=>`<span><i style="background:${TINT[k]}"></i>${v.n}</span>`).join('');
 
 // stessa iconografia delle caselle, riusata dentro l'arena
+// icone di effetto, le stesse della legenda del regolamento
+const ICON = {
+  sbrUp:   `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 8h11a1.6 1.6 0 0 1 1.6 1.6v9A2.4 2.4 0 0 1 15.2 21H6.4A2.4 2.4 0 0 1 4 18.6v-9A1.6 1.6 0 0 1 5 8z"/><path d="M18 10h1.6a3.4 3.4 0 0 1 0 6.8H18" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 6 12 2.4 14.5 6z"/></svg>`,
+  sbrDown: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 8h11a1.6 1.6 0 0 1 1.6 1.6v9A2.4 2.4 0 0 1 15.2 21H6.4A2.4 2.4 0 0 1 4 18.6v-9A1.6 1.6 0 0 1 5 8z"/><path d="M18 10h1.6a3.4 3.4 0 0 1 0 6.8H18" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14.5 2.4 12 6 9.5 2.4z"/></svg>`,
+  gloria:  `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="9"/><path d="M12 6.6 13.6 10.4 17.6 10.8 14.6 13.5 15.5 17.4 12 15.3 8.5 17.4 9.4 13.5 6.4 10.8 10.4 10.4z" fill="#F3E4C0"/></svg>`,
+  fight:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 4 16 16M20 4 8 16"/><path d="M14 18l2 2M10 18l-2 2"/></svg>`,
+  ko:      `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a8 8 0 0 1 8 8v3a5 5 0 0 1-3 4.6V21H7v-3.4A5 5 0 0 1 4 13v-3a8 8 0 0 1 8-8z"/><circle cx="9" cy="11" r="2.2" fill="#F3E4C0"/><circle cx="15" cy="11" r="2.2" fill="#F3E4C0"/></svg>`,
+};
+
+// una pastiglia con icona e numero: si legge senza leggere
+const fx = (kind, n) => {
+  if(!n) return '';
+  const good = kind === 'gloria' ? n > 0 : n < 0;
+  const icon = kind === 'gloria' ? ICON.gloria : (n > 0 ? ICON.sbrUp : ICON.sbrDown);
+  return `<span class="fx ${good ? 'good' : 'bad'}">${icon}${n > 0 ? '+' : ''}${n}</span>`;
+};
+
 const glyphSvg = type =>
   `<svg viewBox="-16 -16 32 32">${glyph(type, TINT[type])}</svg>`;
 
@@ -617,7 +652,7 @@ async function runTurn(t){
   const p = players.find(x=>x.id===t.player_id); if(!p) return;
   const h = hero(p.hero), c = h.color;
   const who = document.getElementById('aWho'), card = document.getElementById('aCard'),
-        num = document.getElementById('aNum');
+        num = document.getElementById('aNum'), stage = document.getElementById('stage');
 
   // 1. chi sta giocando, al centro del tavolo
   who.innerHTML = heroBust(p.hero,38) + `<b style="color:${c}">${p.name}</b>`;
@@ -662,25 +697,28 @@ async function runTurn(t){
     ${forza ? `<div class="forza">${forza}</div>` : ''}
     ${glyphSvg(t.tile)}
     <div class="cap" style="color:${tint}">${t.outcome.title}</div>
-    ${cd.p != null || cd.s != null ? `<div class="lines">
-        ${cd.p ? `<span>Ricompensa <b>${cd.p > 0 ? '+' : ''}${cd.p} gloria</b></span>` : ''}
-        ${cd.s ? `<span>Fallimento <b>${cd.s > 0 ? '+' : ''}${cd.s} sbronza</b></span>` : ''}
-      </div>` : ''}`;
+    <div class="lines">${fx('gloria', cd.p)}${fx('sbronza', cd.s)}</div>`;
+  stage.classList.add('reveal');
   card.classList.remove('on'); void card.getBoundingClientRect(); card.classList.add('on');
   num.classList.remove('on');
   await sleep(950);
 
   // 5. lo scontro: due dadi contro la Forza del mostro
   if(t.tile === 'mostro' && t.outcome.battle != null){
-    num.innerHTML = `<b style="color:${t.outcome.won?'var(--jade)':'var(--blood)'}">`
-      + `${t.outcome.battle}</b> contro forza <b>${t.outcome.force}</b>`;
+    num.innerHTML = `<span class="fx ${t.outcome.won?'good':'bad'}" `
+      + `style="color:${t.outcome.won?'#7BD3A0':'#F09595'};background:rgba(0,0,0,.45)">`
+      + `${ICON.fight}<b>${t.outcome.battle}</b> contro <b>${t.outcome.force}</b></span>`;
     num.classList.add('on');
     await sleep(1000);
   }
 
   // 6. l'esito
-  card.innerHTML = `<div class="cap" style="color:${t.outcome.won?c:'var(--blood)'}">`
-    + `${t.outcome.won ? 'Vinto' : 'Perso'}</div><div class="sub">${t.outcome.text}</div>`;
+  card.innerHTML = `
+    <div class="band" style="background:${t.outcome.won ? '#1F5F35' : '#8E2018'}">`
+    + `${t.outcome.won ? 'riuscito' : 'fallito'}</div>
+    <div class="cap">${t.outcome.title}</div>
+    <div class="lines">${fx('gloria', t.d_points)}${fx('sbronza', t.d_sbr)}
+      ${t.fainted ? `<span class="fx bad">${ICON.ko}KO</span>` : ''}</div>`;
   card.classList.remove('on'); void card.getBoundingClientRect(); card.classList.add('on');
   if(t.sips > 0){
     num.innerHTML = `<b style="color:var(--amber)">${t.sips}</b> sors${t.sips>1?'i':'o'}`;
@@ -711,7 +749,8 @@ async function runTurn(t){
     banner(p.name + ' è al tappeto', 'Sbronza 10. Torna all\'ingresso, tre punti in meno.',
            'var(--blood)'); }
 
-  await sleep(1600);
+  await sleep(1900);
+  stage.classList.remove('reveal');
   card.classList.remove('on'); num.classList.remove('on'); who.classList.remove('on');
   current = t.next_seat; markTurn();
 
