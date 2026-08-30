@@ -571,6 +571,18 @@ const glyph = (type, c, box = 26) =>
               width="${box}" height="${box}" preserveAspectRatio="xMidYMid meet"/>`
     : (FAMILIES[THEME.icons] || FAMILIES.fantasy)[type](c);
 
+
+const SCENES={
+ collegio:()=>`<path d="M188 392V268l36-46 36 46v-76l38-40 37 40v63l43-48 44 48v137zM214 392v-68h34v68m115 0v-68h34v68m-107 68v-78q20-30 40 0v78" />`,
+ neon:()=>`<path d="M160 400Q195 185 310 168Q425 185 460 400M200 400l30-125 38 40 42-117 40 120 42-50 33 132M280 288h60m-30-30v60"/><circle cx="310" cy="288" r="42"/>`,
+ ribellione:()=>`<circle cx="310" cy="310" r="126"/><circle cx="310" cy="310" r="56"/><path d="M152 375l316-130M162 218l286 194M282 298l28-73 28 73 77 12-77 12-28 73-28-73-77-12z"/>`,
+ bestiole:()=>`<circle cx="310" cy="310" r="126"/><path d="M184 310h78a48 48 0 0 0 96 0h78"/><circle cx="310" cy="310" r="28"/><path d="M218 218q34-52 72-8m112 8q-34-52-72-8M206 400q104 48 208 0"/>`,
+ cacciatore:()=>`<circle cx="310" cy="310" r="128"/><path d="M310 166l34 106 104-10-86 66 34 104-86-64-86 64 34-104-86-66 104 10zM260 290q50-54 100 0-50 82-100 0z"/>`,
+ ali:()=>`<path d="M310 422C282 342 155 355 172 212c83 28 100 86 138 210zm0 0c28-80 155-67 138-210-83 28-100 86-138 210zm0-257 18 48 50 2-39 31 14 50-43-28-43 28 14-50-39-31 50-2z"/>`,
+ medievale:()=>`<path d="M165 415V268h42v-58h44v58h38v-94h42v94h38v-58h44v58h42v147zM208 415v-62h52v62m100 0v-62h52v62m-125 62v-78q23-34 46 0v78M186 210l21-24 21 24m61-36 21-25 21 25m61 36 21-24 21 24"/>`,
+ taverna:()=>`<path d="M170 420V290l140-105 140 105v130zM225 420V310h58v110m52 0V310h58v110M200 292l110-84 110 84"/>`
+};
+
 // ── il centro del tabellone: uno stemma diverso per ogni famiglia ────
 const EMBLEMS = {
   fantasy: (x,y) => `
@@ -671,7 +683,7 @@ svg.innerHTML = `
               width="${S-DEEP*2-28}" height="${S-DEEP*2-28}"
               preserveAspectRatio="xMidYMid slice" opacity=".92"/>`
     : `<g opacity=".14" fill="none" stroke="var(--accent)" stroke-width="3"
-           stroke-linecap="round">${(EMBLEMS[THEME.icons] || EMBLEMS.fantasy)(CX, CY)}</g>`}`;
+           stroke-linecap="round">${(SCENES[THEME.id] || EMBLEMS[THEME.icons] || EMBLEMS.fantasy)(CX, CY)}</g>`}`;
 
 // ogni casella è un riquadro con la fascia colorata verso l'esterno,
 // come sui tabelloni classici: la fascia dice il tipo, l'icona il resto
