@@ -40,7 +40,7 @@ export const THEMES = [
         edge1:'#1B2440', edge2:'#2A3760' } },
 
 { id:'collegio',
-  name:'Hogwarts',
+  name:'Accademia Arcana',
   tagline:'Studia, incanta, non farti scoprire',
   icons:'arcano',
   deck:{ mostro:["Gatto del Custode","Troll del Sotterraneo","Ragno della Serra","Specchio Bugiardo","Guardiano di Pietra","Professore Furioso","Basilisco d’Inchiostro"], tesoro:["Bacchetta di Scorta","Sacchetto di Zecchini","Cioccorana","Mantello Rammendato","Coppa del Torneo","Panino della Cucina"], trappola:["Sciroppo Bollicino","Idromele Speziato","Ponce del Preside","Calderone Traboccante","Multa del Bidello","Incantesimo Confusorio"], evento:["Punti alla Casa","Duello nel Corridoio","Elfo Generoso","Gufo Ladro","Festa nei Dormitori","Scommessa sul Torneo"], taverna:["Tè e Biscotti","Zuppa del Refettorio","Sonnellino in Biblioteca"] },
@@ -70,7 +70,7 @@ export const THEMES = [
 // ── generi classici, con nomi e colori originali ────────────────────
 
 { id:'bestiole',
-  name:'Pokémon',
+  name:'Mostri Tascabili',
   tagline:'Cattura, allena, non farti mordere',
   icons:'natura',
   deck:{ mostro:["Roditopo","Alacorta","Sassoduro","Fiammacoda","Zannalunga","Guardiano di Palestra","Leggendaria del Lago"], tesoro:["Sfera Extra","Monetine","Bacca Lenitiva","Pietra Lucente","Medaglia","Panino Riso"], trappola:["Bibita Frizzante","Latte Curativo","Sciroppo Amaro","Puntura Velenosa","Tassa del Centro","Polvere Confondente"], evento:["Applauso del Pubblico","Scontro Improvviso","Allenatore Gentile","Borsa Rubata","Festa al Villaggio","Torneo Vinto"], taverna:["Acqua Fresca","Pasto Completo","Riposo al Centro"] },
@@ -84,7 +84,7 @@ export const THEMES = [
         edge1:'#1B2E36', edge2:'#28454F' } },
 
 { id:'ribellione',
-  name:'Star Wars',
+  name:'Ribellione Galattica',
   tagline:'Un impero cade un pezzo per volta',
   icons:'spazio',
   deck:{ mostro:["Drone Ricognitore","Sentinella","Mercenario","Cacciatore di Taglie","Ufficiale Imperiale","Comandante Corazzato","Incrociatore Ammiraglia"], tesoro:["Cella Energetica","Crediti","Razione Idrica","Blaster Usato","Cristallo Raro","Kit Medico"], trappola:["Distillato di Cargo","Grappa di Stiva","Doppio Giro al Bar","Perdita d’Ossigeno","Dazio Doganale","Interferenza"], evento:["Trasmissione Amica","Abbordaggio","Pilota Generoso","Furto nel Molo","Festa dei Ribelli","Contratto Vinto"], taverna:["Acqua Riciclata","Razione Calda","Sonno in Branda"] },
@@ -112,7 +112,7 @@ export const THEMES = [
         edge1:'#1D3320', edge2:'#2C4A2C' } },
 
 { id:'cacciatore',
-  name:'The Witcher',
+  name:'Il Cacciatore Grigio',
   tagline:'Il minore dei mali si sceglie ogni notte',
   icons:'fantasy',
   deck:{ mostro:["Ghoul","Lupo Mannaro","Strige","Annegatore","Grifone","Lesir","Drago Antico"], tesoro:["Fiala d’Argento","Corone","Decotto Amaro","Spada d’Argento","Trofeo","Pane Nero"], trappola:["Acquavite Forte","Vino di Contrabbando","Bevuta col Villico","Ferita Infetta","Tassa della Gilda","Maledizione Minore"], evento:["Ballata del Bardo","Rissa alla Locanda","Mercante Generoso","Borsa Tagliata","Festa del Raccolto","Contratto Ben Pagato"], taverna:["Acqua di Pozzo","Zuppa della Locanda","Notte al Sicuro"] },
@@ -126,7 +126,7 @@ export const THEMES = [
         edge1:'#242118', edge2:'#332E24' } },
 
 { id:'ali',
-  name:'Winx',
+  name:'Fate di Lumaria',
   tagline:'La magia è amicizia, e qualche scazzottata',
   icons:'arcano',
   deck:{ mostro:["Folletto Dispettoso","Ombra Sussurrante","Vespa di Rovi","Specchio Oscuro","Strega Minore","Regina delle Ombre","Drago di Cenere"], tesoro:["Polvere di Stelle","Gemme","Nettare Chiaro","Ala di Ricambio","Corona di Cristallo","Dolcetto di Miele"], trappola:["Nettare Frizzante","Sciroppo Incantato","Brindisi alla Regina","Rovo Velenoso","Pegno Magico","Incanto Confusorio"], evento:["Applauso delle Fate","Scontro fra Amiche","Sorella Generosa","Furto d’Incanto","Ballo di Corte","Prova Superata"], taverna:["Rugiada Fresca","Banchetto delle Fate","Riposo nel Bocciolo"] },
@@ -140,7 +140,7 @@ export const THEMES = [
         edge1:'#2C1840', edge2:'#432461' } },
 
 { id:'neon',
-  name:'Fortnite',
+  name:'Isola della Tempesta',
   tagline:'Corri, hackera, non firmare niente',
   icons:'spazio',
   deck:{ mostro:["Drone di Guardia","Cane Cibernetico","Buttafuori","Torretta","Agente Corporativo","Mercenario Aumentato","Intelligenza Ribelle"], tesoro:["Scudo Piccolo","Crediti","Barretta Energetica","Modulo Usato","Chiave Maestra","Ricarica Completa"], trappola:["Bibita Fluo","Distillato Sintetico","Giro al Chiosco","Sovraccarico","Multa di Rete","Interferenza Neurale"], evento:["Sponsor Generoso","Inseguimento","Fixer Onesto","Portafoglio Clonato","Rave nel Settore","Gara Vinta"], taverna:["Acqua Depurata","Pasto Caldo","Reset nel Capsulotel"] },
@@ -168,6 +168,14 @@ export const THEMES = [
 //  compare nel selettore del telefono. Ricordati di svuotare questo
 //  elenco prima di pubblicare o vendere il gioco.
 // ════════════════════════════════════════════════════════════════════
+
+
+// I temi illustrati principali compaiono per primi nel selettore.
+const ORDINE_PRINCIPALE = ['taverna','collegio','neon','ribellione','bestiole','cacciatore','ali','medievale'];
+THEMES.sort((a,b)=>{
+  const ai=ORDINE_PRINCIPALE.indexOf(a.id), bi=ORDINE_PRINCIPALE.indexOf(b.id);
+  return (ai<0?999:ai)-(bi<0?999:bi);
+});
 
 export const MIEI_TEMI = [
   // { id:'mio1', name:'...', tagline:'...',
