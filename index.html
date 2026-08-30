@@ -90,6 +90,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:2rem;fl
 .stage svg{width:100%;height:100%}
 .tile-ring{transition:stroke-width .3s, opacity .3s}
 .tile.hit .tile-ring{animation:hit .7s ease-out}
+.torch{animation:flick 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes flick{0%,100%{opacity:1}35%{opacity:.72}62%{opacity:.92}}
 @keyframes hit{0%{stroke-width:2.5;opacity:.7}25%{stroke-width:11;opacity:1}100%{stroke-width:2.5;opacity:.7}}
 .pawn{transition:transform .22s cubic-bezier(.3,1.5,.5,1)}
 .hopper{transform-box:fill-box;transform-origin:center}
@@ -107,6 +109,23 @@ header{display:flex;align-items:center;justify-content:space-between;gap:2rem;fl
   text-shadow:0 2px 10px rgba(0,0,0,.9)}
 .a-slot{position:relative;height:clamp(104px,10vw,150px);perspective:900px;
   display:grid;place-items:center}
+.d20{position:absolute;width:clamp(96px,9vw,140px);opacity:0;transform:scale(.5);
+  transition:opacity .25s, transform .4s cubic-bezier(.2,1.6,.4,1)}
+.d20.on{opacity:1;transform:none}
+.d20 svg{width:100%;height:auto;display:block;filter:drop-shadow(0 8px 18px rgba(0,0,0,.7))}
+.d20 .shell{fill:#2A1A10;stroke:#C9B68C;stroke-width:2.5}
+.d20 .facet{stroke:#8E7B57;stroke-width:1.2}
+.d20 .facet.a{fill:#3E2A18}
+.d20 .facet.b{fill:#32210F}
+.d20 text{font-family:'Grenze Gotisch',serif;font-size:34px;font-weight:800;fill:#F3E4C0}
+.d20.spin{animation:d20spin .09s linear infinite}
+@keyframes d20spin{to{transform:rotate(360deg)}}
+.d20.crit .shell{stroke:#7BD3A0;filter:drop-shadow(0 0 12px #7BD3A0)}
+.d20.crit text{fill:#7BD3A0}
+.d20.fumble .shell{stroke:#F09595}
+.d20.fumble text{fill:#F09595}
+.d20.land{animation:land .5s cubic-bezier(.2,1.7,.4,1)}
+@keyframes land{0%{transform:scale(1.4) rotate(-16deg)}100%{transform:none}}
 .a-card{position:absolute;opacity:0;transform:scale(.86) translateY(10px);
   transition:opacity .28s, transform .34s cubic-bezier(.2,1.5,.4,1);
   width:clamp(300px,30vw,440px);padding:clamp(14px,1.5vw,24px);border-radius:6px;
@@ -120,7 +139,9 @@ header{display:flex;align-items:center;justify-content:space-between;gap:2rem;fl
   text-transform:uppercase;color:#F3E4C0;font-weight:700;padding:5px 12px;
   margin:calc(-1 * clamp(14px,1.5vw,24px)) calc(-1 * clamp(14px,1.5vw,24px)) .55em;
   border-radius:3px 3px 0 0}
-.a-card .forza{position:absolute;left:-20px;top:-20px;width:clamp(44px,4vw,62px);
+.a-card .forza small{display:block;font-family:Archivo,sans-serif;font-size:.32em;
+  font-weight:700;letter-spacing:.14em;opacity:.85;margin-bottom:-.15em}
+.a-card .forza{position:absolute;left:-20px;top:-20px;flex-direction:column;width:clamp(44px,4vw,62px);
   height:clamp(44px,4vw,62px);border-radius:50%;background:#C4392B;color:#FFF3D6;
   font-family:'Grenze Gotisch',serif;font-weight:800;font-size:clamp(24px,2.4vw,38px);
   display:grid;place-items:center;border:3px solid #2A1A10;
@@ -261,6 +282,18 @@ header{display:flex;align-items:center;justify-content:space-between;gap:2rem;fl
   <div class="arena" id="arena">
     <div class="a-who" id="aWho"></div>
     <div class="a-slot"><div class="cube" id="cube"></div>
+      <div class="d20" id="d20">
+        <svg viewBox="0 0 100 100">
+          <polygon points="50,4 92,28 92,72 50,96 8,72 8,28" class="shell"/>
+          <polygon points="50,4 92,28 50,42" class="facet a"/>
+          <polygon points="50,4 8,28 50,42" class="facet b"/>
+          <polygon points="92,28 92,72 50,42" class="facet b"/>
+          <polygon points="8,28 8,72 50,42" class="facet a"/>
+          <polygon points="50,96 92,72 50,42" class="facet a"/>
+          <polygon points="50,96 8,72 50,42" class="facet b"/>
+          <text x="50" y="62" text-anchor="middle" id="d20n">20</text>
+        </svg>
+      </div>
       <div class="a-card" id="aCard"></div></div>
     <div class="a-num" id="aNum"></div>
   </div>
@@ -360,100 +393,94 @@ function glyph(type, c){
     <path d="M-5 -4 h10 M-5 0 h10 M-5 4 h7" stroke="${DARK}" stroke-width="1.4" opacity=".65"/>`;
 }
 
-// ── il bancone: assi, venature, cerchiature di ferro ────────────────
+// ── il dungeon: pietra, griglia da mappa, corridoi e torce ─────────
 const rnd = (()=>{ let x = 20260830;
   return ()=> (x = (x*1103515245 + 12345) & 0x7fffffff) / 0x7fffffff; })();
 
-const TW = RX + 62, TH = RY + 58;          // mezze misure del piano
-let wood = '';
+const TW = RX + 78, TH = RY + 76;
 
-// dodici assi accostate, ognuna con la sua tinta e le sue venature
-for(let y = CY-TH; y < CY+TH; y += 44){
-  const t = rnd();
-  wood += `<rect x="${CX-TW}" y="${y}" width="${TW*2}" height="44"
-            fill="${t > .5 ? '#3E2818' : '#372213'}"/>`;
-  wood += `<path d="M${CX-TW} ${y} H${CX+TW}" stroke="#1B1009" stroke-width="1.6" opacity=".75"/>`;
-  for(let k=0;k<3;k++){
-    const gy = y + 9 + k*11 + rnd()*4, amp = 3 + rnd()*5;
-    wood += `<path d="M${CX-TW} ${gy} q${TW*.5} ${amp} ${TW} 0 t${TW} 0"
-              fill="none" stroke="#241509" stroke-width="1" opacity="${.2+rnd()*.2}"/>`;
-  }
-  if(t > .68){
-    const kx = CX-TW+60 + rnd()*(TW*2-120), ky = y + 14 + rnd()*16;
-    wood += `<ellipse cx="${kx}" cy="${ky}" rx="7" ry="4.5" fill="#241509" opacity=".55"/>
-             <ellipse cx="${kx}" cy="${ky}" rx="3.4" ry="2" fill="#170D06" opacity=".7"/>`;
-  }
+// il corridoio che unisce le stanze, ricalcato sul bordo dell'anello
+const ringPath = (()=>{
+  let d = '';
+  for(let i=0;i<RIM.length;i+=24) d += (d ? 'L' : 'M') + RIM[i].x + ' ' + RIM[i].y;
+  return d + 'Z';
+})();
+
+// blocchi di pietra irregolari lungo la parete della caverna
+let masonry = '';
+for(let a=0; a<Math.PI*2; a+=Math.PI/26){
+  const r1 = 1 + rnd()*.03;
+  const x = CX + Math.cos(a)*TW*r1, y = CY + Math.sin(a)*TH*r1;
+  masonry += `<rect x="${x-13}" y="${y-9}" width="26" height="18" rx="2"
+               fill="#221D19" stroke="#3A322B" stroke-width="1" opacity=".9"
+               transform="rotate(${(a*180/Math.PI)+90} ${x} ${y})"/>`;
 }
 
-// aloni di birra lasciati dai boccali, e la luce della candela
-let stains = '';
-for(let k=0;k<5;k++){
-  const sx = CX + (rnd()-.5)*TW*1.2, sy = CY + (rnd()-.5)*TH*1.2;
-  stains += `<circle cx="${sx}" cy="${sy}" r="${16+rnd()*12}" fill="none"
-              stroke="#1C1008" stroke-width="2.5" opacity=".22"/>`;
-}
-
-// lo stemma inciso al centro del bancone
-const crest = `
-  <g opacity=".13" fill="none" stroke="#F0DFB8" stroke-width="2.5" stroke-linecap="round">
-    <path d="M${CX-46} ${CY-34} L${CX+46} ${CY+34} M${CX+46} ${CY-34} L${CX-46} ${CY+34}"/>
-    <circle cx="${CX}" cy="${CY}" r="62"/>
-    <path d="M${CX-20} ${CY-22} h34 a4 4 0 0 1 4 4 v34 a6 6 0 0 1 -6 6 h-30 a6 6 0 0 1 -6 -6
-             v-34 a4 4 0 0 1 4 -4z"/>
-    <path d="M${CX+18} ${CY-12} h7 a11 11 0 0 1 0 22 h-7"/>
-  </g>`;
-
-// bulloni di ferro lungo la cerchiatura
-let rivets = '';
-for(let a=0; a<Math.PI*2; a+=Math.PI/16){
-  const bx = CX + Math.cos(a)*(TW-9), by = CY + Math.sin(a)*(TH-9);
-  rivets += `<circle cx="${bx}" cy="${by}" r="3.4" fill="#7A6E62"/>
-             <circle cx="${bx-.8}" cy="${by-.8}" r="1.6" fill="#B4A897" opacity=".8"/>`;
-}
+// quattro torce alle pareti, con la fiamma che trema
+let torches = '';
+[0, Math.PI/2, Math.PI, Math.PI*1.5].forEach((a,k)=>{
+  const x = CX + Math.cos(a)*(TW-6), y = CY + Math.sin(a)*(TH-6);
+  torches += `
+    <g class="torch" style="animation-delay:${k*.37}s">
+      <ellipse cx="${x}" cy="${y}" rx="54" ry="46" fill="url(#flame)"/>
+      <rect x="${x-3}" y="${y-2}" width="6" height="17" rx="2" fill="#3A2A1C"/>
+      <path d="M${x} ${y-16} q7 8 4 14 q-4 5-8 0 q-3-6 4-14z" fill="#F2A93B"/>
+      <path d="M${x} ${y-11} q4 5 2 9 q-3 3-5 0 q-2-4 3-9z" fill="#FFF3D6"/>
+    </g>`;
+});
 
 svg.innerHTML = `
   <defs>
-    <clipPath id="top"><ellipse cx="${CX}" cy="${CY}" rx="${TW}" ry="${TH}"/></clipPath>
-    <radialGradient id="candle" cx="50%" cy="42%" r="62%">
-      <stop offset="0%" stop-color="#F2A93B" stop-opacity=".20"/>
-      <stop offset="55%" stop-color="#F2A93B" stop-opacity=".05"/>
-      <stop offset="100%" stop-color="#000" stop-opacity=".38"/>
+    <pattern id="grid" width="34" height="34" patternUnits="userSpaceOnUse">
+      <path d="M34 0 H0 V34" fill="none" stroke="#4A4038" stroke-width="1" opacity=".24"/>
+    </pattern>
+    <radialGradient id="flame">
+      <stop offset="0%" stop-color="#F2A93B" stop-opacity=".38"/>
+      <stop offset="100%" stop-color="#F2A93B" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="iron" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#6E6257"/><stop offset="100%" stop-color="#3A322B"/>
-    </linearGradient>
+    <radialGradient id="depth" cx="50%" cy="46%" r="60%">
+      <stop offset="0%" stop-color="#000" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#000" stop-opacity=".62"/>
+    </radialGradient>
+    <clipPath id="cave"><ellipse cx="${CX}" cy="${CY}" rx="${TW}" ry="${TH}"/></clipPath>
   </defs>
 
-  <ellipse cx="${CX}" cy="${CY+10}" rx="${TW+16}" ry="${TH+14}" fill="#0D0906" opacity=".55"/>
-  <ellipse cx="${CX}" cy="${CY}" rx="${TW+9}" ry="${TH+8}" fill="url(#iron)"/>
-  <g clip-path="url(#top)">${wood}${stains}
-    <ellipse cx="${CX}" cy="${CY}" rx="${TW}" ry="${TH}" fill="url(#candle)"/>
+  <ellipse cx="${CX}" cy="${CY}" rx="${TW+10}" ry="${TH+9}" fill="#15110E"/>
+  <g clip-path="url(#cave)">
+    <rect x="0" y="0" width="1200" height="620" fill="#2B2521"/>
+    <rect x="0" y="0" width="1200" height="620" fill="url(#grid)"/>
+    <path d="${ringPath}" fill="none" stroke="#3D352E" stroke-width="76"/>
+    <path d="${ringPath}" fill="none" stroke="#4A4038" stroke-width="66"/>
+    <path d="${ringPath}" fill="none" stroke="#241E1A" stroke-width="66"
+          stroke-dasharray="2 32" opacity=".5"/>
+    <ellipse cx="${CX}" cy="${CY}" rx="${TW}" ry="${TH}" fill="url(#depth)"/>
   </g>
-  ${crest}
-  <ellipse cx="${CX}" cy="${CY}" rx="${TW}" ry="${TH}" fill="none" stroke="#241509" stroke-width="3"/>
-  <ellipse cx="${CX}" cy="${CY}" rx="${TW+5}" ry="${TH+4}" fill="none" stroke="#8A7E70"
-           stroke-width="1.5" opacity=".55"/>
-  ${rivets}`;
+  ${masonry}
+  ${torches}
+  <ellipse cx="${CX}" cy="${CY}" rx="${TW}" ry="${TH}" fill="none"
+           stroke="#181410" stroke-width="4"/>
+
+  <g opacity=".1" fill="none" stroke="#F0DFB8" stroke-width="2.5" stroke-linecap="round">
+    <circle cx="${CX}" cy="${CY}" r="72"/>
+    <path d="M${CX-52} ${CY-38} L${CX+52} ${CY+38} M${CX+52} ${CY-38} L${CX-52} ${CY+38}"/>
+    <path d="M${CX-22} ${CY-24} h38 a4 4 0 0 1 4 4 v38 a6 6 0 0 1 -6 6 h-34 a6 6 0 0 1 -6 -6
+             v-38 a4 4 0 0 1 4 -4z"/>
+  </g>`;
 
 // ── le caselle: medaglioni incassati nel legno ──────────────────────
-// ogni casella è una stanza del dungeon: un portale ad arco nella pietra
-const arch = (x,y,w,h,r) => {
-  const l = x-w/2, t = y-h/2;
-  return `M${l} ${t+h} v${-(h-w/2)} a${w/2} ${w/2} 0 0 1 ${w} 0 v${h-w/2} z`;
-};
-
+// ogni casella è una camera scavata nella roccia
 const tiles = BOARD.map((type,i)=>{
-  const {x,y} = posOf(i), c = TINT[type];
+  const {x,y} = posOf(i), c = TINT[type], W = 68, H = 60;
   const g = el('g',{class:'tile'});
   g.innerHTML = `
-    <path d="${arch(x, y+4, RW+8, RH+8)}" fill="#130B05" opacity=".65"/>
-    <path d="${arch(x, y, RW+8, RH+8)}" fill="#4A3524"/>
-    <path d="${arch(x, y, RW+4, RH+4)}" fill="none" stroke="#6B5138" stroke-width="1.5" opacity=".7"/>
-    <path d="${arch(x, y, RW, RH)}" fill="#1A0F07"/>
-    <path class="tile-ring" d="${arch(x, y, RW-4, RH-4)}" fill="none"
-          stroke="${c}" stroke-width="2.5" opacity=".7"/>
-    <g transform="translate(${x} ${y+4}) scale(.92)">${glyph(type,c)}</g>
-    <path d="M${x-RW/2+3} ${y+RH/2-3} h${RW-6}" stroke="${c}" stroke-width="2" opacity=".5"/>`;
+    <rect x="${x-W/2-5}" y="${y-H/2-5}" width="${W+10}" height="${H+10}" rx="3" fill="#12100E"/>
+    <rect x="${x-W/2-3}" y="${y-H/2-3}" width="${W+6}" height="${H+6}" rx="2"
+          fill="#5A4F45" stroke="#6E6157" stroke-width="1"/>
+    <rect x="${x-W/2}" y="${y-H/2}" width="${W}" height="${H}" rx="1" fill="#231D19"/>
+    <rect x="${x-W/2}" y="${y-H/2}" width="${W}" height="${H}" fill="url(#grid)" opacity=".55"/>
+    <rect class="tile-ring" x="${x-W/2+3}" y="${y-H/2+3}" width="${W-6}" height="${H-6}"
+          fill="none" stroke="${c}" stroke-width="2.5" opacity=".72"/>
+    <g transform="translate(${x} ${y}) scale(.92)">${glyph(type,c)}</g>`;
   svg.append(g); return g;
 });
 
@@ -652,7 +679,8 @@ async function runTurn(t){
   const p = players.find(x=>x.id===t.player_id); if(!p) return;
   const h = hero(p.hero), c = h.color;
   const who = document.getElementById('aWho'), card = document.getElementById('aCard'),
-        num = document.getElementById('aNum'), stage = document.getElementById('stage');
+        num = document.getElementById('aNum'), stage = document.getElementById('stage'),
+        d20 = document.getElementById('d20'), d20n = document.getElementById('d20n');
 
   // 1. chi sta giocando, al centro del tavolo
   who.innerHTML = heroBust(p.hero,38) + `<b style="color:${c}">${p.name}</b>`;
@@ -694,7 +722,7 @@ async function runTurn(t){
   const forza = t.outcome.force ?? cd.f;
   card.innerHTML = `
     <div class="band" style="background:${tint}">${TILE[t.tile].n}</div>
-    ${forza ? `<div class="forza">${forza}</div>` : ''}
+    ${forza ? `<div class="forza"><small>CD</small>${forza}</div>` : ''}
     ${glyphSvg(t.tile)}
     <div class="cap" style="color:${tint}">${t.outcome.title}</div>
     <div class="lines">${fx('gloria', cd.p)}${fx('sbronza', cd.s)}</div>`;
@@ -703,19 +731,39 @@ async function runTurn(t){
   num.classList.remove('on');
   await sleep(950);
 
-  // 5. lo scontro: due dadi contro la Forza del mostro
-  if(t.tile === 'mostro' && t.outcome.battle != null){
-    num.innerHTML = `<span class="fx ${t.outcome.won?'good':'bad'}" `
-      + `style="color:${t.outcome.won?'#7BD3A0':'#F09595'};background:rgba(0,0,0,.45)">`
-      + `${ICON.fight}<b>${t.outcome.battle}</b> contro <b>${t.outcome.force}</b></span>`;
+  // 5. lo scontro: il d20 contro la classe difficoltà
+  if(t.tile === 'mostro' && t.outcome.raw != null){
+    const o = t.outcome;
+    card.classList.remove('on');
+    await sleep(220);
+    num.innerHTML = `serve <b>${o.force}</b> o più`;
     num.classList.add('on');
-    await sleep(1000);
+
+    d20.classList.add('on','spin');
+    const tick = setInterval(()=>{ d20n.textContent = 1 + Math.floor(Math.random()*20); }, 70);
+    await sleep(1150);
+    clearInterval(tick);
+    d20.classList.remove('spin');
+    d20n.textContent = o.raw;
+    d20.classList.toggle('crit', o.crit);
+    d20.classList.toggle('fumble', o.fumble);
+    d20.classList.add('land');
+    await sleep(700);
+
+    num.innerHTML = `<span class="fx ${o.won?'good':'bad'}" `
+      + `style="color:${o.won?'#7BD3A0':'#F09595'};background:rgba(0,0,0,.5)">`
+      + `${ICON.fight}<b>${o.raw}</b>${o.bonus ? ` + ${o.bonus}` : ''} contro <b>${o.force}</b></span>`;
+    await sleep(o.crit || o.fumble ? 1100 : 800);
+    d20.classList.remove('on','land','crit','fumble');
+    await sleep(200);
   }
 
   // 6. l'esito
   card.innerHTML = `
-    <div class="band" style="background:${t.outcome.won ? '#1F5F35' : '#8E2018'}">`
-    + `${t.outcome.won ? 'riuscito' : 'fallito'}</div>
+    <div class="band" style="background:${t.outcome.crit ? '#1F5F35'
+      : t.outcome.fumble ? '#8E2018' : t.outcome.won ? '#1F5F35' : '#8E2018'}">`
+    + `${t.outcome.crit ? 'colpo critico' : t.outcome.fumble ? 'fallimento critico'
+        : t.outcome.won ? 'riuscito' : 'fallito'}</div>
     <div class="cap">${t.outcome.title}</div>
     <div class="lines">${fx('gloria', t.d_points)}${fx('sbronza', t.d_sbr)}
       ${t.fainted ? `<span class="fx bad">${ICON.ko}KO</span>` : ''}</div>`;
@@ -952,9 +1000,9 @@ if(SUPABASE_URL && SUPABASE_ANON_KEY){
 
   // gli stessi mazzi che stanno in schema.sql, per la partita di prova
   const DECK = {
-    mostro:[{n:"Cane dell'Oste",f:5,p:1,s:1},{n:'Ratto della Cantina',f:6,p:1,s:1},
-            {n:'Ubriacone Splatucco',f:7,p:2,s:1},{n:'Mimic del Boccale',f:8,p:2,s:2},
-            {n:'Orco del Bancone',f:9,p:3,s:2},{n:'Cavaliere Senza Fegato',f:11,p:4,s:3}],
+    mostro:[{n:"Cane dell'Oste",f:8,p:1,s:1},{n:'Ratto della Cantina',f:10,p:1,s:1},
+            {n:'Ubriacone Splatucco',f:12,p:2,s:1},{n:'Mimic del Boccale',f:13,p:2,s:2},
+            {n:'Orco del Bancone',f:15,p:3,s:2},{n:'Cavaliere Senza Fegato',f:17,p:4,s:3}],
     tesoro:[{n:'Elisir del Coraggio',p:3,s:0,t:'Tre punti gloria.'},
             {n:'Borsa di Monete',p:2,s:0,t:'Due punti gloria.'},
             {n:'Pozione Annacquata',p:0,s:-1,t:'Ti schiarisce le idee.'},
@@ -990,11 +1038,15 @@ if(SUPABASE_URL && SUPABASE_ANON_KEY){
       const card = pick(DECK[tile]);
       let dp = 0, ds = 0, won = true, title = card.n, text = card.t, battle = null;
 
+      let raw = null, bonus = 0, crit = false, fumble = false;
       if(tile === 'mostro'){
-        battle = d6() + d6() + Math.floor(p.points/8);
-        won = battle >= card.f;
-        if(won){ dp = card.p; text = `Abbattuto. ${card.p} punti gloria.`; }
-        else   { ds = card.s; text = `Le prendi. ${card.s} sors${card.s>1?'i':'o'}.`; }
+        raw = 1 + Math.floor(Math.random()*20);
+        bonus = Math.floor(p.points/8);
+        battle = raw + bonus;
+        crit = raw === 20; fumble = raw === 1;
+        won = crit || (!fumble && battle >= card.f);
+        if(won){ dp = card.p + (crit?1:0); text = crit ? 'Colpo critico.' : 'Abbattuto.'; }
+        else   { ds = card.s + (fumble?1:0); text = fumble ? 'Fallimento disastroso.' : 'Le prendi.'; }
       } else {
         dp = card.p; ds = card.s; won = ds <= 0 && dp >= 0;
       }
@@ -1007,7 +1059,7 @@ if(SUPABASE_URL && SUPABASE_ANON_KEY){
       if(sbronza >= 10){ fainted = true; sbronza = 5; points = Math.max(0,points-3); }
 
       await playTurn({player_id:p.id, dice, from, to, tile, card,
-        outcome:{title, text, won, battle, force:card.f},
+        outcome:{title, text, won, battle, raw, bonus, crit, fumble, force:card.f},
         ability:null, reroll:false, sips:Math.max(0,ds), d_sbr:ds, d_points:dp,
         sbronza_after:sbronza, glass_after:glass, points_after:points,
         fainted, next_seat:(current+1)%players.length,
